@@ -10,7 +10,7 @@ export interface ChatMessage {
 
 export async function chat(history: ChatMessage[]): Promise<string> {
   const response = await openai.chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-6-luna',
     messages: [
       {
         role: 'system',
@@ -35,7 +35,7 @@ export async function generateArticle(history: ChatMessage[]): Promise<Generated
     .join('\n\n');
 
   const response = await openai.chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-6-luna',
     messages: [
       {
         role: 'system',
