@@ -3,7 +3,11 @@ import 'package:http/http.dart' as http;
 import 'secure_storage.dart';
 
 class ApiClient {
-  static const String baseUrl = 'http://localhost:3000/api';
+  /// Override for a real phone: --dart-define=API_BASE_URL=http://192.168.0.10:3000/api
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:3000/api',
+  );
 
   static Future<Map<String, String>> _headers() async {
     final token = await SecureStorage.getToken();
@@ -45,6 +49,29 @@ class ApiClient {
       headers: await _headers(),
     );
     return response;
+  }
+
+  static Future<http.Response> patch(String path, Map<String, dynamic> body) async {
+    final response = await http.patch(
+      Uri.parse('$baseUrl$path'),
+      headers: await _headers(),
+      body: jsonEncode(body),
+    );
+    return response;
+  }
+
+  static Future<http.Response> upload(
+    String path, {
+    required String fileField,
+    required String filePath,
+    required Map<String, String> fields,
+  }) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'));
+    // MultipartRequest sets its own Content-Type with the boundary.
+    request.headers.addAll(await _headers()..remove('Content-Type'));
+    request.fields.addAll(fields);
+    request.files.add(await http.MultipartFile.fromPath(fileField, filePath));
+    return http.Response.fromStream(await request.send());
   }
 
   static Map<String, dynamic> parseJson(http.Response response) {

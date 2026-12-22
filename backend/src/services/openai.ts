@@ -1,7 +1,7 @@
 import OpenAI from 'openai';
 import { env } from '../config/env';
 
-const openai = new OpenAI({ apiKey: env.openaiApiKey });
+export const openai = new OpenAI({ apiKey: env.openaiApiKey });
 
 export interface ChatMessage {
   role: 'user' | 'assistant';

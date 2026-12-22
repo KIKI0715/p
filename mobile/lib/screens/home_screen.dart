@@ -6,6 +6,8 @@ import '../providers/articles_provider.dart';
 import '../models/conversation.dart';
 import '../models/article.dart';
 import '../widgets/article_card.dart';
+import 'call_upload_sheet.dart';
+import 'calls_tab.dart';
 import 'chat_screen.dart';
 import 'article_editor_screen.dart';
 import 'login_screen.dart';
@@ -25,7 +27,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this);
+    _tabs = TabController(length: 3, vsync: this)
+      ..addListener(() => setState(() {})); // the button depends on the tab
   }
 
   @override
@@ -89,6 +92,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           tabs: const [
             Tab(icon: Icon(Icons.chat_bubble_outline), text: 'Conversations'),
             Tab(icon: Icon(Icons.article_outlined), text: 'Articles'),
+            Tab(icon: Icon(Icons.phone_in_talk_outlined), text: '통화 요약'),
           ],
         ),
       ),
@@ -97,13 +101,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         children: [
           _buildConversationsList(conversations),
           _buildArticlesList(articles),
+          const CallsTab(),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _newConversation,
-        icon: const Icon(Icons.add),
-        label: const Text('New Chat'),
-      ),
+      floatingActionButton: _tabs.index == 2
+          ? FloatingActionButton.extended(
+              onPressed: () => showCallUploadSheet(context),
+              icon: const Icon(Icons.upload_file),
+              label: const Text('녹음 올리기'),
+            )
+          : FloatingActionButton.extended(
+              onPressed: _newConversation,
+              icon: const Icon(Icons.add),
+              label: const Text('New Chat'),
+            ),
     );
   }
 

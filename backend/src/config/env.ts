@@ -7,4 +7,7 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET ?? 'changeme',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   openaiApiKey: process.env.OPENAI_API_KEY ?? '',
+  transcribeModel: process.env.TRANSCRIBE_MODEL ?? 'gpt-transcribe',
+  summaryModel: process.env.SUMMARY_MODEL ?? 'gpt-6-luna',
+  maxUploadMb: parseInt(process.env.MAX_UPLOAD_MB ?? '200', 10),
 };
