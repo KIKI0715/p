@@ -191,26 +191,38 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #room { position: relative; height: 100%; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
 #rc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #rc.pt { cursor: pointer; } #rc.grab { cursor: grabbing; }
-#rbar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 12px; min-height: 42px; padding: env(safe-area-inset-top, 0px) var(--gr) 0 var(--gl); background: rgba(10, 14, 24, .72); border-bottom: 1px solid var(--line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 14.5px; }
-#rbar b { font-family: var(--display); font-size: 16px; letter-spacing: .04em; }
-#rbar .role { color: var(--bone-dim); } #rbar .where { color: var(--ember); } #rbar .sp { flex: 1; }
-#rbar .chip { padding: 4px 12px; background: none; }
-#rIntro { position: absolute; left: clamp(16px, 5vw, 80px); bottom: 124px; z-index: 1; max-width: min(560px, 80%); display: grid; gap: 10px; pointer-events: none; opacity: 0; transition: opacity .5s; text-shadow: 0 2px 14px rgba(4, 6, 12, .95); }
+#rbar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 12px; min-height: 34px; padding: env(safe-area-inset-top, 0px) var(--gr) 0 var(--gl); background: rgba(190, 196, 214, .22); border-bottom: 1px solid rgba(236, 228, 210, .14); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); font-size: 14px; }
+#rbar b { font-family: var(--display); font-size: 15px; letter-spacing: .04em; }
+#rbar .role { color: var(--bone); opacity: .8; } #rbar .where { color: var(--gold); } #rbar .sp { flex: 1; }
+#rbar .chip { padding: 2px 12px; background: rgba(10, 14, 24, .35); border-radius: 7px; font-size: 13.5px; }
+#rIntro { position: absolute; left: var(--gl); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 1; max-width: 300px; display: grid; gap: 2px; pointer-events: none; opacity: 0; transition: opacity .5s; text-shadow: 0 1px 10px rgba(4, 6, 12, .95); }
 #room.athome.ready:not(.open) #rIntro { opacity: 1; }
-#rIntro h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(52px, 9vw, 104px); line-height: .9; display: grid; gap: 12px; }
-#rIntro h1 em { font-style: normal; font-weight: 500; font-size: clamp(20px, 2.8vw, 31px); line-height: 1.2; color: var(--ember); }
-#rIntro p { margin: 0; font-size: 17px; }
-#rNote { position: absolute; top: 54px; right: var(--gr); z-index: 2; display: grid; gap: 2px; text-align: left; padding: 10px 16px 10px 14px; background: var(--slab); border: 1px solid var(--line); border-left: 3px solid var(--ember); max-width: min(300px, calc(100% - 32px)); }
-#rNote b { font-size: 13px; font-weight: 500; letter-spacing: .04em; color: var(--ember); } #rNote span { font-size: 15px; } #rNote:hover { border-color: var(--ember); }
-#rHint { position: absolute; left: 50%; bottom: 96px; z-index: 2; transform: translateX(-50%); margin: 0; padding: 3px 12px; font-size: 14px; color: var(--bone-dim); background: var(--slab); white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+#rIntro .label { display: none; }
+#rIntro h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.1; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#rIntro h1 em { font-style: normal; font-weight: 500; font-size: 16px; color: var(--ember); }
+#rIntro p { margin: 0; font-size: 14.5px; color: var(--bone-dim); }
+#rNote { position: absolute; top: 46px; right: var(--gr); z-index: 2; width: min(330px, calc(100% - 32px)); background: rgba(205, 210, 226, .2); border: 1px solid rgba(236, 228, 210, .22); border-radius: 20px; -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 10px 34px rgba(0, 0, 0, .35); }
+#room.open #rNote { display: none; }
+#rNote .go { width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) 30px; gap: 12px; align-items: center; text-align: left; padding: 10px 12px; background: none; border: 0; border-radius: 20px; }
+#rNote img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; display: block; }
+#rNote b { display: block; font-size: 15px; font-weight: 600; } #rNote small { display: block; font-size: 13px; color: var(--bone); opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rNote i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--ember); color: #1a0c02; font-style: normal; font-weight: 700; }
+#rNote .go:hover i { background: #ffa25f; }
+#rNote .x { position: absolute; left: -8px; top: -8px; width: 22px; height: 22px; border-radius: 50%; padding: 0; line-height: 1; font-size: 14px; background: #ece4d2; color: #10151f; border: 0; }
+#rHint { position: absolute; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 2; transform: translateX(-50%); margin: 0; padding: 3px 14px; border-radius: 99px; font-size: 13.5px; color: var(--bone); background: rgba(10, 14, 24, .55); white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: left .4s; }
 #rHint:empty { display: none; }
-#dock { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 3; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; width: min(calc(100% - 32px), 468px); background: var(--slab); border: 1px solid var(--line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: left .4s; }
-#dock button { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 3px; padding: 8px 2px 6px; background: none; border: 0; border-top: 2px solid transparent; color: var(--bone-dim); font-size: 12.5px; }
-#dock button span { white-space: nowrap; }
-#dock button:hover { color: var(--bone); background: rgba(236, 228, 210, .07); }
-#dock button[aria-current="true"] { color: var(--ember); border-top-color: var(--ember); }
+#dock { position: absolute; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 3; transform: translateX(-50%); display: flex; gap: 10px; padding: 10px 12px 12px; background: rgba(205, 210, 226, .22); border: 1px solid rgba(236, 228, 210, .26); border-radius: 22px; -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 12px 40px rgba(0, 0, 0, .4); transition: left .4s; }
+#dock button { --tile: #ece4d2; --ink: #10151f; position: relative; width: 54px; height: 54px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; color: var(--ink); background: linear-gradient(180deg, color-mix(in srgb, var(--tile) 82%, #fff), var(--tile)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 8px rgba(0, 0, 0, .35); transition: transform .18s; }
+#dock button svg { width: 28px; height: 28px; stroke-width: 1.9; }
+#dock button:hover, #dock button:focus-visible { transform: translateY(-6px) scale(1.08); }
+#dock button span { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 7px; background: rgba(10, 14, 24, .86); color: var(--bone); font-size: 13px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
+#dock button:hover span, #dock button:focus-visible span { opacity: 1; }
+#dock button::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--bone); opacity: 0; }
+#dock button[aria-current="true"]::after { opacity: 1; }
+#dock [data-spot="about"] { --tile: #4f8ff0; --ink: #fff; } #dock [data-spot="projects"] { --tile: #ff9a3c; } #dock [data-spot="skills"] { --tile: #9a7bea; --ink: #fff; }
+#dock [data-spot="game"] { --tile: #ef5f55; --ink: #fff; } #dock [data-spot="contact"] { --tile: #a6dc4a; }
 #rTip { position: absolute; left: 0; top: 0; z-index: 4; padding: 3px 10px; font-size: 14px; background: #10151f; border: 1px solid var(--line); pointer-events: none; white-space: nowrap; }
-#rPanel { position: absolute; top: 42px; right: 0; bottom: 0; z-index: 4; width: min(520px, 100%); box-sizing: border-box; overflow-y: auto; background: #10151f; border-left: 1px solid var(--line); box-shadow: -30px 0 80px rgba(0, 0, 0, .45); padding: 22px clamp(18px, 3vw, 30px) 40px; user-select: text; -webkit-user-select: text; }
+#rPanel { position: absolute; top: 35px; right: 0; bottom: 0; z-index: 4; width: min(520px, 100%); box-sizing: border-box; overflow-y: auto; background: #10151f; border-left: 1px solid var(--line); box-shadow: -30px 0 80px rgba(0, 0, 0, .45); padding: 22px clamp(18px, 3vw, 30px) 40px; user-select: text; -webkit-user-select: text; }
 #rBody { display: grid; gap: 14px; }
 #rBody h2, .pitem h2 { margin: 0; font-size: clamp(24px, 3.4vw, 30px); font-weight: 700; line-height: 1.3; text-wrap: balance; }
 #rBody h3 { margin: 6px 0 0; font-size: 17px; font-weight: 600; }
@@ -242,7 +254,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #rZoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
 @media (min-width: 761px) { #room.open #dock { left: calc(50% - 260px); } #room.open #rHint { left: calc(50% - 260px); } }
 @media (max-width: 760px) {
-  #rbar .role { display: none; } #rIntro { bottom: 128px; } #rIntro h1 { font-size: 64px; }
+  #rbar .role { display: none; } #rIntro { display: none; } #dock { gap: 7px; padding: 8px 9px 11px; } #dock button { width: 48px; height: 48px; }
   #rPanel { top: auto; left: 0; width: 100%; height: 62%; border-left: 0; border-top: 1px solid var(--line); box-shadow: 0 -20px 60px rgba(0, 0, 0, .5); padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
   #room.open #dock, #room.open #rHint { display: none; }
   .gal img { height: 200px; } .gal.tall img { height: 320px; } #rBody .journey { grid-template-columns: 1fr; }
@@ -254,7 +266,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   <canvas id="rc" aria-label="3D 작업실 방: 벽에는 프로젝트 포스터, 왼쪽에는 책상과 책 선반, 오른쪽에는 게임이 나오는 TV"></canvas>
   <header id="rbar"><b id="rName"></b><span class="role" id="rRole"></span><span class="where" id="rWhere"></span><span class="sp"></span><button class="chip" data-list>목록으로 보기</button></header>
   <div id="rIntro"><p class="label">PORTFOLIO</p><h1><span id="riName"></span><em id="riRole"></em></h1><p id="riLead"></p></div>
-  <button id="rNote"></button>
+  <div id="rNote"></div>
   <p id="rHint" role="status"></p>
   <nav id="dock" aria-label="방 안의 장소"></nav>
   <div id="rTip" hidden></div>

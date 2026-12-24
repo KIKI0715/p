@@ -18,7 +18,7 @@ const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(s
 
 /* ---------- spots: where the dock can take you ---------- */
 const SPOTS = [
-  { id: 'home', label: '방', pos: [3.7, 2.5, 4.3], look: [-0.3, 1.2, -1.2], hf: 62, hint: '방을 끌어 둘러보거나, 아래에서 갈 곳을 고르세요' },
+  { id: 'home', label: '방', pos: [2.45, 1.72, 2.15], look: [-0.55, 1.22, -1.6], hf: 88, hint: '방을 끌어 둘러보거나, 아래에서 갈 곳을 고르세요' },
   { id: 'about', label: '책상', sub: '소개', pos: [-1.1, 1.5, -0.45], look: [-2.95, 1.12, -1.25], hf: 52 },
   { id: 'projects', label: '벽', sub: '프로젝트', pos: [0.45, 1.75, 1.0], look: [0.45, 1.75, -2.6], hf: 72, hint: '포스터를 누르면 프로젝트가 열립니다' },
   { id: 'skills', label: '선반', sub: '기술', pos: [-1.15, 1.92, -1.15], look: [-3.2, 1.92, -1.15], hf: 50 },
@@ -69,11 +69,11 @@ const root = $('#room'), canvas = $('#rc'), panel = $('#rPanel'), body = $('#rBo
 $('#rName').textContent = PROFILE.name; $('#rRole').textContent = PROFILE.role;
 $('#riName').textContent = PROFILE.name; $('#riRole').textContent = PROFILE.role; $('#riLead').textContent = PROFILE.tagline;
 $('#dock').innerHTML = SPOTS.map(s => `<button data-spot="${s.id}" aria-label="${esc(s.label)}${s.sub ? ' · ' + esc(s.sub) : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ICON[s.id]}</svg><span>${esc(s.sub || s.label)}</span></button>`).join('');
-if (PROFILE.notice) { $('#rNote').innerHTML = `<b>${esc(PROFILE.notice.head)}</b><span>${esc(PROFILE.notice.text)}</span>`; $('#rNote').dataset.project = PROFILE.notice.project; } else $('#rNote').hidden = true;
+if (PROFILE.notice) { const np = proj(PROFILE.notice.project); $('#rNote').innerHTML = `<button class="go" data-project="${esc(PROFILE.notice.project)}">${np && np.imgs ? `<img src="${esc(img(np.imgs[0]))}" alt="">` : ''}<span><b>${esc(PROFILE.notice.head)}</b><small>${esc(PROFILE.notice.text)}</small></span><i aria-hidden="true">→</i></button><button class="x" data-dismiss aria-label="알림 닫기">×</button>`; } else $('#rNote').hidden = true;
 
 let current = 'home', openKind = null, gl = true;
 function setPanel(html, kind) {
-  openKind = kind; body.innerHTML = html; panel.hidden = false; panel.scrollTop = 0; root.classList.add('open'); $('#rNote').hidden = true; resize();
+  openKind = kind; body.innerHTML = html; panel.hidden = false; panel.scrollTop = 0; root.classList.add('open'); resize();
 }
 function closePanel() { if (panel.hidden) return; panel.hidden = true; openKind = null; root.classList.remove('open'); resize(); }
 function go(id, opts = {}) {
@@ -110,7 +110,8 @@ function route() {
 addEventListener('hashchange', () => { if (!hashLock) route(); });
 
 root.addEventListener('click', e => {
-  const t = e.target.closest('[data-spot],[data-project],[data-go],[data-play],[data-zoom],[data-gal],[data-close-list],[data-close],[data-list]'); if (!t) return;
+  const t = e.target.closest('[data-spot],[data-project],[data-go],[data-play],[data-zoom],[data-gal],[data-close-list],[data-close],[data-list],[data-dismiss]'); if (!t) return;
+  if ('dismiss' in t.dataset) { $('#rNote').hidden = true; return; }
   if (t.dataset.spot) go(t.dataset.spot, { index: false });
   else if (t.dataset.project) { if (!gl || !list.hidden) { list.hidden = true; } openProject(t.dataset.project); }
   else if (t.dataset.go === 'projects-index') go('projects', { index: true });
@@ -174,6 +175,7 @@ function build() {
   const wallM = M('#2b3246'), wallL = M('#303850');
   box(6.6, 3.1, .2, wallM, 0, 1.45, -2.7, { cast: false });
   box(.2, 3.1, 5.4, wallL, -3.3, 1.45, 0, { cast: false });
+  box(.2, 3.1, 5.4, wallL, 3.3, 1.45, 0, { cast: false }); box(6.6, 3.1, .2, wallM, 0, 1.45, 2.7, { cast: false }); box(6.8, .2, 5.6, M('#1f2536'), 0, 3.1, 0, { cast: false });
   box(6.4, .1, .03, M('#1c2130'), 0, .05, -2.585, { cast: false }); box(.03, .1, 5.2, M('#1c2130'), -3.185, .05, 0, { cast: false });
   const rug = canvasTex(512, 512, (g, w) => { g.fillStyle = '#5d2f22'; g.beginPath(); g.arc(w / 2, w / 2, w / 2, 0, 7); g.fill(); g.strokeStyle = '#e8b57a'; g.lineWidth = 6; for (const r of [.92, .72, .28]) { g.beginPath(); g.arc(w / 2, w / 2, w / 2 * r, 0, 7); g.stroke(); } g.fillStyle = '#ff8a3c'; g.beginPath(); g.arc(w / 2, w / 2, w * .06, 0, 7); g.fill(); });
   add(new T.CircleGeometry(1.25, 48), new T.MeshStandardMaterial({ map: rug, transparent: true, roughness: 1 }), .35, .006, .25, { rx: -Math.PI / 2, cast: false });
@@ -182,7 +184,7 @@ function build() {
   scene.add(new T.HemisphereLight('#8ea2d6', '#1a120c', .55));
   const wash = new T.SpotLight('#fff1dc', 60, 12, .78, .85, 1.6); wash.position.set(.6, 3.6, 1.4); wash.target.position.set(.5, 1.5, -2.6); wash.castShadow = true; wash.shadow.mapSize.set(1024, 1024); wash.shadow.bias = -.0006; scene.add(wash, wash.target);
   const lamp = new T.PointLight('#ffb066', 9, 7, 1.8); lamp.position.set(-2.8, 1.62, -2.25); scene.add(lamp); flick.push({ l: lamp, base: 9, amp: .35, sp: 1.3 });
-  const moon = new T.DirectionalLight('#7f9be0', .5); moon.position.set(4, 3, 4); scene.add(moon);
+  const fill = new T.PointLight('#ffe2c0', 7, 9, 1.7); fill.position.set(.4, 2.6, .5); scene.add(fill);
 
   /* desk, monitor, tools */
   const wood = M('#8a6a4c', { roughness: .6 }), dark = M('#1b1f2b', { roughness: .5 }), metal = M('#9aa3b5', { roughness: .35, metalness: .6 });
@@ -286,6 +288,55 @@ function build() {
     sheet.userData = { kind: 'project', id: p.id, tip: p.t }; grp.userData = { base: grp.position.z, s: 1 }; hot.push(sheet); posters[p.id] = grp;
   });
 
+  /* the rest of the wall: process prints, sticky notes and sketches fill the gaps, the way a studio wall really looks */
+  const taken = Object.values(SLOT).map(([x, y, w, h]) => [x, y, w + .08, h + .08]); taken.push([2.2, .5, 1.6, 1.15], [-2.9, 1.2, .5, 2.4]);
+  const isFree = (x, y, w, h) => taken.every(([tx, ty, tw, th]) => Math.abs(x - tx) > (w + tw) / 2 || Math.abs(y - ty) > (h + th) / 2);
+  const prints = []; PROJECTS.forEach(p => (p.imgs || []).slice(1).forEach(n => prints.push({ p, n })));
+  const noteCols = ['#ffd27a', '#ff9a5a', '#6fe8d0', '#f3b6c8', '#cfe2f7', '#ece4d2'];
+  const sketches = [0, 1, 2, 3, 4].map(k => canvasTex(200, 260, (g, w, h) => {
+    g.fillStyle = k % 2 ? '#f4efe2' : '#e9e2cf'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a2f3d'; g.lineWidth = 3; g.lineCap = 'round';
+    if (k === 0) { g.strokeRect(50, 24, 100, 200); g.strokeRect(62, 50, 76, 60); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(62, 130 + i * 20); g.lineTo(138 - i * 14, 130 + i * 20); g.stroke(); } }
+    if (k === 1) { for (let i = 0; i < 3; i++) { g.strokeRect(20 + i * 60, 40, 44, 80); if (i < 2) { g.beginPath(); g.moveTo(66 + i * 60, 80); g.lineTo(78 + i * 60, 80); g.stroke(); } } g.beginPath(); g.moveTo(24, 160); g.bezierCurveTo(70, 130, 110, 230, 176, 170); g.stroke(); }
+    if (k === 2) { g.beginPath(); g.arc(100, 100, 56, 0, 7); g.stroke(); g.beginPath(); g.moveTo(100, 100); g.lineTo(100, 44); g.moveTo(100, 100); g.lineTo(146, 126); g.stroke(); for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(30, 190 + i * 20); g.lineTo(170 - i * 30, 190 + i * 20); g.stroke(); } }
+    if (k === 3) { g.strokeRect(24, 30, 152, 96); g.beginPath(); g.moveTo(24, 126); g.lineTo(80, 70); g.lineTo(120, 104); g.lineTo(150, 80); g.lineTo(176, 126); g.stroke(); g.fillStyle = '#ff8a3c'; g.fillRect(24, 150, 70, 22); g.strokeRect(106, 150, 70, 22); g.strokeRect(24, 190, 152, 40); }
+    if (k === 4) { g.beginPath(); for (let i = 0; i < 5; i++) { g.moveTo(30, 40 + i * 44); g.lineTo(60, 40 + i * 44); g.moveTo(74, 40 + i * 44); g.lineTo(170 - (i * 23) % 60, 40 + i * 44); } g.stroke(); g.fillStyle = '#6fe8d0'; g.fillRect(30, 30, 20, 20); }
+  }));
+  let pi = 0, ni = 0;
+  for (let tries = 0, placed = 0; tries < 1400 && placed < 86; tries++) {
+    const kind = pi < prints.length && placed % 3 === 0 ? 'print' : placed % 3 === 1 ? 'note' : 'sketch';
+    const pr = prints[pi], tall = kind === 'print' && pr.p.tall;
+    const w = kind === 'print' ? (tall ? .2 : .36 + rnd() * .12) : kind === 'note' ? .16 : .2 + rnd() * .07, h = kind === 'print' ? (tall ? w * 2 : w * .66) : kind === 'note' ? .16 : w * 1.3;
+    const x = -2.6 + rnd() * 5.7, y = .7 + rnd() * 2.15; if (!isFree(x, y, w, h)) continue;
+    taken.push([x, y, w * .82, h * .82]); placed++;
+    const grp = new T.Group(); grp.position.set(x, y, -2.594 + (placed % 4) * .0015); grp.rotation.z = (rnd() - .5) * .22; scene.add(grp);
+    let m, data = null;
+    if (kind === 'print') {
+      pi++; m = new T.MeshStandardMaterial({ color: pr.p.paper || '#ddd', roughness: .85 });
+      loader.load(img(pr.n), t => { t.colorSpace = T.SRGBColorSpace; coverTex(t, w / h, tall); m.map = t; m.color.set('#ffffff'); m.needsUpdate = true; });
+      add(new T.PlaneGeometry(w + .03, h + .03), M('#f4efe2'), 0, 0, -.001, { parent: grp, cast: false }); data = { kind: 'project', id: pr.p.id, tip: pr.p.t, minor: true };
+    } else if (kind === 'note') {
+      const tag = PROFILE.journey[ni++ % PROFILE.journey.length].tag, c = noteCols[placed % noteCols.length];
+      m = new T.MeshStandardMaterial({ roughness: .95, map: canvasTex(160, 160, (g, cw) => { g.fillStyle = c; g.fillRect(0, 0, cw, cw); g.fillStyle = '#1a1410'; g.font = `600 ${tag.length > 7 ? 22 : 28}px ${FONT}`; wrapText(g, tag, 16, 70, cw - 28, 32); }) });
+      data = { kind: 'spot', id: 'skills', tip: tag };
+    } else m = new T.MeshStandardMaterial({ roughness: .95, map: sketches[placed % sketches.length] });
+    const sheet = add(new T.PlaneGeometry(w, h), m, 0, 0, 0, { parent: grp, cast: false });
+    add(new T.PlaneGeometry(.06, .025), tape, 0, h / 2, .001, { parent: grp, rz: (rnd() - .5) * .6, cast: false });
+    if (data) { sheet.userData = data; hot.push(sheet); }
+  }
+  /* string lights along the top of the wall */
+  const bulbM = new T.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false }), wire = [];
+  for (let i = 0; i <= 26; i++) { const u = i / 26, x = -3.1 + u * 6.2, y = 2.86 - Math.abs(Math.sin(u * Math.PI * 4)) * .13; wire.push(new T.Vector3(x, y, -2.56)); if (i % 2 === 1) add(new T.SphereGeometry(.028, 10, 8), bulbM, x, y - .03, -2.55, { cast: false }); }
+  scene.add(new T.Line(new T.BufferGeometry().setFromPoints(wire), new T.LineBasicMaterial({ color: '#11141d' })));
+  for (const lx of [-1.6, 1.4]) { const l = new T.PointLight('#ffc98a', 1.6, 3.4, 2); l.position.set(lx, 2.6, -2.2); scene.add(l); }
+
+  /* lived-in things: a bookcase and door on the right wall, a beanbag, a plant, a pendant lamp */
+  box(.34, 2.0, 1.3, wood, 3.03, 1.0, -.35); for (let r = 0; r < 4; r++) { box(.3, .03, 1.22, dark, 3.02, .28 + r * .47, -.35, { cast: false }); let z = -.93; while (z < .2) { const t = .05 + rnd() * .06, bh = .24 + rnd() * .14; if (rnd() > .18) box(.2, bh, t, M(cols[(r * 5 + Math.round(z * 20)) & 7 % cols.length] || cols[r]), 2.96, .3 + r * .47 + bh / 2, z + t / 2, { cast: false }); z += t + .006; } }
+  box(.06, 2.1, .95, M('#3a2c22', { roughness: .7 }), 3.18, 1.05, 1.7, { cast: false }); add(new T.SphereGeometry(.035, 12, 10), metal, 3.13, 1.0, 1.35);
+  const bag = add(new T.SphereGeometry(.5, 24, 16), M('#2f6f74', { roughness: 1 }), -2.35, .27, .75); bag.scale.set(1.05, .6, 1); const bag2 = add(new T.SphereGeometry(.34, 20, 14), M('#2f6f74', { roughness: 1 }), -2.62, .55, .6); bag2.scale.set(1, .7, .8);
+  cyl(.17, .13, .3, M('#d9d4c6'), 2.85, .15, 2.2); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, lf = add(new T.ConeGeometry(.07, .75, 5), M('#3f7a4c', { roughness: .8 }), 2.85 + Math.cos(a) * .12, .66, 2.2 + Math.sin(a) * .12); lf.rotation.set(Math.sin(a) * .42, 0, -Math.cos(a) * .42); }
+  let sy = .02; for (let i = 0; i < 5; i++) { const bh = .035 + rnd() * .02; box(.3, bh, .22, M(cols[(i * 3) % cols.length]), -1.75, sy + bh / 2, -2.2, { ry: (rnd() - .5) * .5 }); sy += bh; }
+  cyl(.004, .004, .7, dark, -.6, 2.65, .6, { cast: false }); add(new T.ConeGeometry(.24, .2, 24, 1, true), new T.MeshStandardMaterial({ color: '#1b1f2b', emissive: '#ffb066', emissiveIntensity: .5, side: T.DoubleSide }), -.6, 2.28, .6, { cast: false }); add(new T.SphereGeometry(.05, 12, 10), bulbM, -.6, 2.24, .6, { cast: false });
+
   try { renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { renderer = null; }
   if (!renderer) return false;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -311,8 +362,8 @@ function applyCamera(dt) {
   const e = 1 - Math.exp(-dt * 7); cam.yaw += (cam.ty - cam.yaw) * e; cam.pitch += (cam.tp - cam.pitch) * e; cam.off += (cam.toff - cam.off) * e; cam.voff += (cam.tvoff - cam.voff) * e;
   /* frame the free area (canvas minus the panel), then widen the real fov so the whole canvas keeps that framing */
   const vw = Math.max(200, W - PW), vh = Math.max(160, H - PH), a = vw / vh;
-  const th = Math.tan(T.MathUtils.degToRad(cam.hf * clamp(.6 + .4 * a, .72, 1)) / 2), cap = Math.tan(T.MathUtils.degToRad(a < 1 ? 80 : 74) / 2);
-  let tv = th / a, back = 1; if (tv > cap) { back = tv / cap; tv = cap; } tv = Math.max(tv, .21);
+  const th = Math.tan(T.MathUtils.degToRad(cam.hf * clamp(.6 + .4 * a, .72, 1)) / 2), cap = Math.tan(T.MathUtils.degToRad(a < 1 ? 88 : 76) / 2), back = 1;
+  const tv = clamp(th / a, .21, cap);
   camera.fov = T.MathUtils.radToDeg(2 * Math.atan(tv * H / vh)); camera.aspect = W / H;
   dir.subVectors(cam.look, cam.pos); const dist = dir.length(); dir.normalize();
   tmp.copy(cam.look).addScaledVector(dir, -dist * back); camera.position.copy(tmp);
@@ -339,7 +390,7 @@ canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.client
 canvas.addEventListener('pointermove', e => {
   if (down) {
     const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.abs(dx) + Math.abs(dy) > 6) { down.moved = true; canvas.classList.add('grab'); tip.hidden = true; }
-    if (down.moved) { cam.ty = clamp(down.yaw + dx * .0032, -.5, .5); cam.tp = clamp(down.pitch + dy * .0026, -.22, .22); }
+    if (down.moved) { const wide = current === 'home' ? 1.05 : .5; cam.ty = clamp(down.yaw + dx * .0036, -wide, wide); cam.tp = clamp(down.pitch + dy * .0028, -.3, .3); }
     return;
   }
   if (e.pointerType === 'touch') return;
@@ -369,7 +420,7 @@ async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load(`700 40px "IBM Plex Sans KR"`, 'KIKI 프로젝트'), document.fonts.load(`500 30px "IBM Plex Sans KR"`, '소개')]), new Promise(r => setTimeout(r, 1800))]); } catch (e) {}
   gl = build();
   if (!gl) { root.classList.add('nogl'); openList(location.hash.slice(1)); return; }
-  const h = spot('home'); cam.pos.copy(V(h.pos)).add(new T.Vector3(.9, .5, 1.1)); cam.look.copy(V(h.look)); cam.hf = h.hf;
+  const h = spot('home'); cam.pos.copy(V(h.pos)).add(new T.Vector3(.3, .12, .3)); cam.look.copy(V(h.look)); cam.hf = h.hf;
   addEventListener('resize', resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(root); resize();
   running = true; last = performance.now(); raf = requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { if (root.hidden || entering) return; if (document.hidden) { running = false; cancelAnimationFrame(raf); } else if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } });
