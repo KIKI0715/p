@@ -9,6 +9,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { drawCover, hasCover } from './covers.js';
+import { createGuide } from './roomguide.js';
 
 const MODEL_EXT = import.meta.env.VITE_MODEL_EXT || '.glb';
 
@@ -148,15 +150,14 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
 
   /* ---------- shelf of skills ---------- */
   rbox(.27, .032, 1.9, wood, -3.06, 1.72, -1.15, { r: .008 }); for (const z of [-1.95, -.35]) { box(.2, .02, .02, dark, -3.09, 1.7, z); box(.02, .2, .02, dark, -3.18, 1.62, z); }
-  let bz = -2.03;
+  let bz = -2.03; const books = [];
   PROFILE.journey.forEach((j, i) => {
     const t = .078 + rnd() * .024, h = .27 + rnd() * .1, c = cols[i % cols.length], light = c === '#d9d4c6' || c === '#d8b24a';
     const spine = canvasTex(96, 384, (g, w, hh) => { g.fillStyle = c; g.fillRect(0, 0, w, hh); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 54, w, 3); g.fillRect(0, hh - 40, w, 3); g.fillStyle = light ? '#1a1410' : '#f6f0e2'; g.font = `600 22px ${FONT}`; g.fillText(String(i + 1).padStart(2, '0'), 34, 40); g.save(); g.translate(w / 2 + 12, 72); g.rotate(Math.PI / 2); g.font = `600 ${j.tag.length > 9 ? 30 : 36}px ${FONT}`; g.fillText(j.tag, 0, 0); g.restore(); });
     const side = M(c, { roughness: .7 }), pages = M('#efe8d6');
     const b = new T.Mesh(new T.BoxGeometry(.2, h, t), [new T.MeshStandardMaterial({ map: spine, roughness: .7 }), side, pages, side, side, side]);
-    b.position.set(-3.07, 1.737 + h / 2, bz + t / 2); b.rotation.z = i === 15 ? -.0 : 0; b.castShadow = true; scene.add(b); bz += t + .004;
+    b.position.set(-3.07, 1.737 + h / 2, bz + t / 2); b.rotation.z = i === 15 ? -.0 : 0; b.castShadow = true; scene.add(b); bz += t + .004; mark(b, { kind: 'book', i, tip: j.tag, bx: -3.07, s: 0 }); books.push(b);
   });
-  const shelfHit = add(new T.BoxGeometry(.3, .55, 1.9), new T.MeshBasicMaterial({ visible: false }), -3.05, 1.95, -1.15, { cast: false }); mark(shelfHit, { kind: 'spot', id: 'skills', tip: '배운 순서 보기' });
 
   /* ---------- window: night and day ---------- */
   const skyTex = day => canvasTex(512, 640, (g, w, h) => {
@@ -242,11 +243,11 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
       add(new T.PlaneGeometry(w + .05, h + .05), paper, 0, 0, -.002, { parent: grp, cast: false });
     } else {
       const dk = p.id === 'lg', ink = dk ? '#ece4d2' : '#1a1410';
-      m = new T.MeshStandardMaterial({ roughness: .9, map: canvasTex(480, Math.round(480 * h / w), (g, cw, ch) => { g.fillStyle = p.paper || '#e9e2cf'; g.fillRect(0, 0, cw, ch); g.fillStyle = ink; g.globalAlpha = .55; g.font = `600 26px ${FONT}`; g.fillText(String(i + 1).padStart(2, '0'), 36, 62); g.globalAlpha = 1; g.font = `700 ${p.t.length > 14 ? 46 : 58}px ${FONT}`; const yy = wrapText(g, p.t, 36, ch * .42, cw - 72, p.t.length > 14 ? 58 : 70); g.globalAlpha = .7; g.font = `500 26px ${FONT}`; wrapText(g, p.k || '', 36, Math.max(yy + 14, ch - 110), cw - 72, 36); g.globalAlpha = 1; g.fillRect(36, ch - 40, 70, 5); }) });
+      m = new T.MeshStandardMaterial({ roughness: .9, map: canvasTex(600, Math.round(600 * h / w), (g, cw, ch) => { if (hasCover(p.id)) return void drawCover(p, g, cw, ch, FONT, i); g.fillStyle = p.paper || '#e9e2cf'; g.fillRect(0, 0, cw, ch); g.fillStyle = ink; g.globalAlpha = .55; g.font = `600 26px ${FONT}`; g.fillText(String(i + 1).padStart(2, '0'), 36, 62); g.globalAlpha = 1; g.font = `700 ${p.t.length > 14 ? 46 : 58}px ${FONT}`; const yy = wrapText(g, p.t, 36, ch * .42, cw - 72, p.t.length > 14 ? 58 : 70); g.globalAlpha = .7; g.font = `500 26px ${FONT}`; wrapText(g, p.k || '', 36, Math.max(yy + 14, ch - 110), cw - 72, 36); g.globalAlpha = 1; g.fillRect(36, ch - 40, 70, 5); }) });
     }
     const sheet = add(new T.PlaneGeometry(w, h), m, 0, 0, 0, { parent: grp, cast: false });
     for (const sx of [-1, 1]) add(new T.PlaneGeometry(.09, .035), tape, sx * (w / 2 - .03), h / 2 + .005, .002, { parent: grp, rz: sx * -.5, cast: false });
-    mark(sheet, { kind: 'project', id: p.id, tip: p.t }); grp.userData = { base: grp.position.z, s: 1 }; posters[p.id] = grp;
+    mark(sheet, { kind: 'project', id: p.id, tip: p.t }); grp.userData = { base: grp.position.z, s: 1, cat: p.cat, mat: m, dim: 1 }; posters[p.id] = grp;
   });
   /* the rest of the wall: process prints, sticky notes and sketches fill the gaps */
   const taken = Object.values(SLOT).map(([x, y, w, h]) => [x, y, w + .08, h + .08]); taken.push([2.2, .55, 1.7, 1.3], [-2.9, 1.2, .5, 2.4], [1.18, .45, .5, 1.0]);
@@ -285,8 +286,9 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   function prop(name, size, x, y, z, ry = 0, after) {
     loadModel(name).then(g => { const o = g.scene; o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; } }); const b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()); const k = size / Math.max(sz.y, .001); o.scale.setScalar(k); o.position.set(-(b.min.x + sz.x / 2) * k, y - b.min.y * k, -(b.min.z + sz.z / 2) * k); const holder = new T.Group(); holder.add(o); holder.position.set(x, 0, z); holder.rotation.y = ry; scene.add(holder); after && after(g, o); }).catch(() => {});
   }
+  let guide = null, filter = null; const gBlob = new T.Mesh(new T.PlaneGeometry(.75, .75), blobM); gBlob.rotation.x = -Math.PI / 2; gBlob.renderOrder = 3; gBlob.visible = false; scene.add(gBlob);
   function loadProps() {
-    prop('Ranger', .36, 2.74, .5, -2.3, -.5, (g, o) => { const clip = g.animations.find(c => /idle/i.test(c.name)) || g.animations[0]; if (clip) { const mx = new T.AnimationMixer(o); mx.clipAction(clip).play(); mixers.push(mx); } });
+    guide = createGuide({ scene, loadModel, look: PROFILE.look, shadows: renderer.shadowMap.enabled, REDUCED, hot });
     prop('lantern_standing', .34, 2.98, 2.04, -.75, .4); prop('anvil', .16, -3.06, 1.737, -.36, 1.2); prop('pumpkin_orange_jackolantern', .13, -3.1, 1.048, .86, 1.3); prop('blueprint', .12, 2.98, 2.04, .05, -.3);
   }
 
@@ -311,6 +313,9 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   }
   function update(dt, time, hover) {
     day += (dayT - day) * Math.min(1, dt * 2.2); lamp += (lampT - lamp) * Math.min(1, dt * 6); applyLight(time);
+    for (const b of books) { const u = b.userData; u.s += ((hover === b ? 1 : 0) - u.s) * Math.min(1, dt * 12); b.position.x = u.bx + u.s * .07; }
+    if (guide) { guide.update(dt, camera); gBlob.position.set(guide.x, .007, guide.z); gBlob.visible = guide.ready; }
+    for (const k in posters) { const g = posters[k], u = g.userData, dT = filter && u.cat !== filter ? .05 : 1; if (Math.abs(dT - u.dim) > .002 || u.dim < 1) { u.dim += (dT - u.dim) * Math.min(1, dt * 8); if (u.mat.map) u.mat.color.setScalar(u.dim); } }
     for (const k in posters) { const g = posters[k], on = (hover && hover.userData.id === k && hover.userData.kind === 'project') || g.userData.sel, ts = on ? 1.06 : 1; g.userData.s += (ts - g.userData.s) * Math.min(1, dt * 12); g.scale.setScalar(g.userData.s); g.position.z = g.userData.base + (g.userData.s - 1) * .6; }
     monAcc += dt; if (monAcc > (REDUCED ? 1e9 : .1)) { monAcc = 0; drawMonitor(time); }
     tvU.time.value = REDUCED ? 0 : time; tvAcc += dt; if (!REDUCED) { const ph = tvAcc % 12; tvU.mixv.value = ph < 5 ? 0 : ph < 6 ? ph - 5 : ph < 11 ? 1 : 12 - ph; }
@@ -326,7 +331,7 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
     render() { composer.render(); },
     resize(w, h) { renderer.setSize(w, h, false); composer.setSize(w, h); },
     toggleDay() { dayT = dayT ? 0 : 1; return dayT; }, toggleLamp() { lampT = lampT ? 0 : 1; return lampT; }, isDay: () => dayT === 1,
-    loadProps,
+    loadProps, get guide() { return guide; }, setFilter(c) { filter = c || null; },
     setLow() { if (low) return; low = true; renderer.setPixelRatio(1); bloom.enabled = false; renderer.shadowMap.enabled = false; pend.castShadow = false; sun.castShadow = false; const s = renderer.getSize(new T.Vector2()); composer.setPixelRatio(1); composer.setSize(s.x, s.y); },
     dispose() { try { composer.dispose(); rt.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} }
   };

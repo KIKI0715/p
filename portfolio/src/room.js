@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { PROFILE } from './profile.js';
 import { createRoom } from './roomscene.js';
+import { hasCover, coverURL } from './covers.js';
 
 const ASSETS = import.meta.env.BASE_URL + 'assets/';
 const $ = s => document.querySelector(s);
@@ -23,7 +24,7 @@ const SPOTS = [
   { id: 'about', label: '책상', sub: '소개', pos: [-1.1, 1.5, -0.45], look: [-2.95, 1.12, -1.25], hf: 52 },
   { id: 'projects', label: '벽', sub: '프로젝트', pos: [0.45, 1.75, 1.0], look: [0.45, 1.75, -2.6], hf: 72, hint: '포스터를 누르면 프로젝트가 열립니다' },
   { id: 'skills', label: '선반', sub: '기술', pos: [-1.15, 1.92, -1.15], look: [-3.2, 1.92, -1.15], hf: 50 },
-  { id: 'game', label: 'TV', sub: '게임', pos: [1.55, 1.05, -0.15], look: [2.2, 0.84, -2.3], hf: 46, hint: 'TV를 누르면 Emberfall Saga가 시작됩니다' },
+  { id: 'game', label: 'TV', sub: '게임', pos: [1.12, 1.12, 0.32], look: [2.0, 0.8, -2.3], hf: 50, hint: 'TV를 누르면 Emberfall Saga가 시작됩니다' },
   { id: 'contact', label: '우편함', sub: '연락', pos: [-1.35, 1.5, 1.95], look: [-3.2, 1.42, 1.6], hf: 46 }
 ];
 const spot = id => SPOTS.find(s => s.id === id);
@@ -49,14 +50,15 @@ function blocksHTML(blocks) {
 }
 const facts = p => { const r = [['기간', p.when], ['맥락', p.team], ['역할', p.role]].filter(x => x[1]); return r.length ? `<dl class="kv">${r.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''; };
 function galleryHTML(p) {
+  if ((!p.imgs || !p.imgs.length) && hasCover(p.id)) { const u = coverURL(p, FONT, PROJECTS.indexOf(p)); return `<div class="gal one"><button class="shot" data-zoom="${u}" aria-label="도식 크게 보기"><img src="${u}" alt="${esc(p.t)}의 구조를 그린 도식"></button></div><p class="cap">화면 캡처 대신 구조를 그린 도식입니다.</p>`; }
   if (!p.imgs || !p.imgs.length) return '';
   return `<div class="gal${p.tall ? ' tall' : ''}" tabindex="0" aria-label="${esc(p.t)} 이미지 ${p.imgs.length}장">${p.imgs.map((n, i) => `<button class="shot" data-zoom="${esc(img(n))}" aria-label="이미지 ${i + 1} 크게 보기"><img src="${esc(img(n))}" alt="${esc(p.t)} 화면 ${i + 1}" loading="lazy"></button>`).join('')}</div>${p.imgs.length > 1 ? `<div class="galnav"><button data-gal="-1" aria-label="이전 이미지">←</button><span>${p.imgs.length}장</span><button data-gal="1" aria-label="다음 이미지">→</button></div>` : ''}`;
 }
 function projectHTML(p, withNav) {
   const i = PROJECTS.indexOf(p), prev = PROJECTS[(i + PROJECTS.length - 1) % PROJECTS.length], next = PROJECTS[(i + 1) % PROJECTS.length];
-  return `<p class="label">프로젝트 ${String(i + 1).padStart(2, '0')} / ${PROJECTS.length}</p><h2>${esc(p.t)}</h2>${p.k ? `<p class="kind">${esc(p.k)}</p>` : ''}${galleryHTML(p)}${facts(p)}<p>${esc(p.d)}</p>${p.points ? `<dl class="points">${p.points.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${p.tags ? `<ul class="tags">${p.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${p.href ? `<p><a class="out" href="${esc(p.href)}" target="_blank" rel="noopener">${esc(p.hrefLabel || '저장소 보기')} ↗</a></p>` : ''}${withNav ? `<div class="pnav"><button data-project="${prev.id}">← ${esc(prev.t)}</button><button data-project="${next.id}">${esc(next.t)} →</button></div><p><button class="linkish" data-go="projects-index">전체 프로젝트 목록</button></p>` : ''}`;
+  return `<p class="label">프로젝트 ${String(i + 1).padStart(2, '0')} / ${PROJECTS.length}${withNav ? `<button class="wideb" data-wide aria-pressed="${root.classList.contains('wide')}">${root.classList.contains('wide') ? '좁게 보기' : '넓게 보기'}</button>` : ''}</p><h2>${esc(p.t)}</h2>${p.k ? `<p class="kind">${esc(p.k)}</p>` : ''}${galleryHTML(p)}${facts(p)}<p>${esc(p.d)}</p>${p.points ? `<dl class="points">${p.points.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${p.tags ? `<ul class="tags">${p.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${p.href ? `<p><a class="out" href="${esc(p.href)}" target="_blank" rel="noopener">${esc(p.hrefLabel || '저장소 보기')} ↗</a></p>` : ''}${withNav ? `<div class="pnav"><button data-project="${prev.id}">← ${esc(prev.t)}</button><button data-project="${next.id}">${esc(next.t)} →</button></div><p><button class="linkish" data-go="projects-index">전체 프로젝트 목록</button></p>` : ''}`;
 }
-const projectIndexHTML = () => `<p class="label">프로젝트 · ${PROJECTS.length}</p><h2>벽에 붙인 작업들</h2><ol class="pidx">${PROJECTS.map(p => `<li><button data-project="${p.id}">${p.imgs ? `<img src="${esc(img(p.imgs[0]))}" alt="" loading="lazy">` : `<i style="background:${esc(p.paper || '#333')}"></i>`}<span><b>${esc(p.t)}</b><small>${esc(p.k || '')}</small></span></button></li>`).join('')}</ol>`;
+const projectIndexHTML = () => `<p class="label">프로젝트 · ${PROJECTS.length}</p><h2>벽에 붙인 작업들</h2><ol class="pidx">${PROJECTS.map(p => `<li><button data-project="${p.id}">${p.imgs ? `<img src="${esc(img(p.imgs[0]))}" alt="" loading="lazy">` : (hasCover(p.id) ? `<img src="${coverURL(p, FONT, PROJECTS.indexOf(p))}" alt="">` : `<i style="background:${esc(p.paper || '#333')}"></i>`)}<span><b>${esc(p.t)}</b><small>${esc(p.k || '')}</small></span></button></li>`).join('')}</ol>`;
 function skillsHTML() {
   const r = realm('skills');
   return `<p class="label">${esc(r.label)} · ${esc(r.place)}</p><h2>배운 순서대로 꽂은 책들</h2><ol class="journey">${PROFILE.journey.map(j => `<li class="got"><b>${esc(j.tag)}</b>${j.when ? `<span>${esc(j.when)}</span>` : ''}</li>`).join('')}</ol>${blocksHTML(r.blocks)}`;
@@ -80,7 +82,8 @@ function closePanel() { if (panel.hidden) return; panel.hidden = true; openKind 
 function go(id, opts = {}) {
   const s = spot(id); if (!s) return;
   if (!opts.quiet && id !== current) sfx('cloth1', .22);
-  current = id; flyTo(s);
+  current = id; flyTo(s); root.classList.toggle('atwall', id === 'projects'); if (id !== 'projects') setFilter(null);
+  if (R && R.guide) R.guide.goTo(id); if (!opts.quiet) say(GUIDE[id]);
   document.querySelectorAll('#dock button').forEach(b => b.setAttribute('aria-current', b.dataset.spot === id ? 'true' : 'false'));
   $('#rWhere').textContent = s.sub ? `${s.label} · ${s.sub}` : s.label;
   $('#rHint').textContent = s.hint || ''; root.classList.toggle('athome', id === 'home');
@@ -97,6 +100,7 @@ function openProject(id, silent) {
   if (id === 'emberfall') return go('game');
   if (current !== 'projects') go('projects', { keep: true, silent: true });
   setPanel(projectHTML(p, true), 'project:' + id); focusPoster(id); if (!silent) setHash(id);
+  say(p.role ? `이 작업에서 제 역할은 ${p.role}.` : GUIDE.projects);
 }
 function openList(anchor) { list.querySelector('.sheet').innerHTML = listHTML(); list.hidden = false; list.scrollTop = 0; if (anchor) { const el = document.getElementById('sec-' + anchor); if (el) el.scrollIntoView(); } }
 let hashLock = false;
@@ -126,7 +130,7 @@ root.addEventListener('click', e => {
 });
 $('#rZoom').onclick = () => { $('#rZoom').hidden = true; };
 addEventListener('keydown', e => {
-  if (root.hidden) return;
+  if (root.hidden || !$('#rPal').hidden) return;
   if (e.key === 'Escape') { if (!$('#rZoom').hidden) $('#rZoom').hidden = true; else if (!list.hidden && gl) list.hidden = true; else if (!panel.hidden) { closePanel(); if (current !== 'projects') go('home'); } else if (current !== 'home') go('home'); }
   const g = document.activeElement && document.activeElement.closest && document.activeElement.closest('.gal');
   if (g && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); g.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * g.clientWidth * .8, behavior: REDUCED ? 'auto' : 'smooth' }); }
@@ -147,7 +151,7 @@ const COARSE = matchMedia('(pointer: coarse)').matches;
 function build() {
   R = createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, COARSE,
     onProgress: k => { $('#rLoad i').style.transform = `scaleX(${Math.max(.06, k)})`; },
-    onReady: () => { root.classList.add('ready'); $('#rLoad').classList.add('gone'); setTimeout(() => { $('#rLoad').hidden = true; }, 700); introFly(); setTimeout(() => R && R.loadProps(), 500); } });
+    onReady: () => { root.classList.add('ready'); $('#rLoad').classList.add('gone'); setTimeout(() => { $('#rLoad').hidden = true; }, 700); introFly(); setTimeout(() => { if (!R) return; R.loadProps(); R.guide.goTo(current); say(GUIDE[current] || GUIDE.home, 9); }, 500); } });
   if (!R) return false;
   ({ scene, camera, renderer, hot, posters } = R);
   return true;
@@ -188,7 +192,7 @@ function frame(now) {
   if (!running) return; raf = requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; time += dt;
   applyCamera(dt);
-  R.update(dt, time, hover); updatePins(); R.render();
+  R.update(dt, time, hover); updatePins(); updateSay(dt); R.render();
   /* drop to a lighter mode on machines that cannot keep up (skipped when ?q=high) */
   if (!lockQ && time > 3) { slow = slow * .96 + dt * .04; if (slow > .045) { R.setLow(); lockQ = true; } }
 }
@@ -212,7 +216,7 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', e => {
   const d = down; down = null; canvas.classList.remove('grab'); if (!d || d.moved) return;
   const o = pickAt(e.clientX, e.clientY); if (!o) return; const u = o.userData;
-  if (u.kind === 'project') openProject(u.id); else if (u.kind === 'spot') go(u.id); else if (u.kind === 'lamp') { R.toggleLamp(); sfx('metalLatch', .3); } else if (u.kind === 'day') toggleDay(); else if (u.kind === 'play') { if (current === 'game') enterGame(); else go('game'); }
+  if (u.kind === 'project') openProject(u.id); else if (u.kind === 'spot') go(u.id); else if (u.kind === 'guide') chat(); else if (u.kind === 'book') openBook(u.i); else if (u.kind === 'lamp') { R.toggleLamp(); sfx('metalLatch', .3); } else if (u.kind === 'day') toggleDay(); else if (u.kind === 'play') { if (current === 'game') enterGame(); else go('game'); }
 });
 canvas.addEventListener('pointerleave', () => { hover = null; tip.hidden = true; canvas.classList.remove('pt'); });
 canvas.addEventListener('pointercancel', () => { down = null; canvas.classList.remove('grab'); });
@@ -265,10 +269,84 @@ $('#dock').addEventListener('pointerenter', e => { if (e.target.closest && e.tar
 
 /* ---------- keys: 1 to 6 pick a place, arrows turn the pages of a project ---------- */
 addEventListener('keydown', e => {
-  if (root.hidden || !list.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (root.hidden || !list.hidden || !$('#rPal').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '/') { e.preventDefault(); return openPal(); } if (e.key.toLowerCase() === 't') return tour ? stopTour() : startTour();
   const n = Number(e.key); if (n >= 1 && n <= SPOTS.length) { go(SPOTS[n - 1].id); return; }
   if (openKind && openKind.startsWith('project:') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !(document.activeElement && document.activeElement.closest('.gal'))) { const i = PROJECTS.findIndex(p => 'project:' + p.id === openKind), nx = PROJECTS[(i + (e.key === 'ArrowRight' ? 1 : PROJECTS.length - 1)) % PROJECTS.length]; openProject(nx.id); }
   if (e.key.toLowerCase() === 'n') toggleDay();
+});
+
+
+/* ---------- KIKI the guide: one line per place, said from above the character's head ---------- */
+const GUIDE = PROFILE.guide || {}, CHAT = GUIDE.chat || []; let chatI = 0;
+const sayEl = $('#rSay'); let sayT = 0;
+function say(text, hold = 8) { if (!text) { sayT = 0; return; } sayEl.textContent = text; sayT = hold; }
+function updateSay(dt) {
+  const g = R && R.guide; let show = false;
+  if (g && sayT > 0 && g.headPos(pv)) {
+    if (!g.moving) sayT -= dt; pv.project(camera); const x = (pv.x * .5 + .5) * W, y = (-pv.y * .5 + .5) * H;
+    show = pv.z < 1 && x > 110 && x < W - PW - 110 && y > 96 && y < H - PH - 30 && cam.t >= 1;
+    if (show) sayEl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  }
+  sayEl.classList.toggle('on', show);
+}
+function chat() { if (!R || !R.guide) return; R.guide.cheer(); sfx('metalClick', .2, 1.3); if (CHAT.length) say(CHAT[chatI++ % CHAT.length], 6); }
+function openBook(i) { go('skills'); const li = body.querySelectorAll('.journey li')[i]; if (li) { li.classList.add('hl'); li.scrollIntoView({ block: 'center' }); } }
+
+/* ---------- wall filter ---------- */
+const filterEl = $('#rFilter'); let filterCat = null;
+filterEl.innerHTML = [[null, '전체'], ...(PROFILE.cats || [])].map(([c, t]) => `<button data-filter="${c || ''}" aria-pressed="${!c}">${esc(t)}<small>${c ? PROJECTS.filter(p => p.cat === c).length : PROJECTS.length}</small></button>`).join('');
+function setFilter(c) { filterCat = c || null; if (R) R.setFilter(filterCat); filterEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.filter || null) === filterCat))); }
+
+/* ---------- guided tour: the room walks itself; any touch hands control back ---------- */
+const TOUR = [['home', 4.5], ['about', 6.5], ['projects', 4.5], ['p:walkple', 7.5], ['p:bump', 6.5], ['p:daangn', 6.5], ['skills', 5.5], ['game', 6], ['contact', 5.5], ['home', 0]];
+let tour = null;
+function paintTour() { const b = $('#rTour'); b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">${tour ? '<rect x="7" y="7" width="10" height="10" rx="1.5"/>' : '<path d="M8 5.5v13l11-6.5z"/>'}</svg>`; b.setAttribute('aria-label', tour ? '둘러보기 멈추기' : '방 둘러보기 (T)'); b.setAttribute('aria-pressed', String(!!tour)); }
+function tourStep() {
+  const [what, hold] = TOUR[tour.i]; if (what.startsWith('p:')) openProject(what.slice(2)); else go(what);
+  $('#rTourBar').style.width = `${(tour.i + 1) / TOUR.length * 100}%`; if (!hold) return stopTour();
+  tour.timer = setTimeout(() => { if (!tour) return; tour.i++; tourStep(); }, hold * 1000);
+}
+function startTour() { stopTour(); list.hidden = true; tour = { i: 0, timer: 0 }; root.classList.add('touring'); paintTour(); tourStep(); }
+function stopTour() { if (!tour) return; clearTimeout(tour.timer); tour = null; root.classList.remove('touring'); $('#rTourBar').style.width = '0'; paintTour(); }
+$('#rTour').onclick = () => (tour ? stopTour() : startTour()); paintTour();
+root.addEventListener('pointerdown', e => { if (tour && !e.target.closest('#rTour')) stopTour(); }, true);
+root.addEventListener('wheel', () => stopTour(), { capture: true, passive: true });
+
+/* ---------- quick find: every place, project, skill and switch from one box ---------- */
+const pal = $('#rPal'), palIn = $('#rPalIn'), palList = $('#rPalList'); let palItems = [], palShown = [], palSel = 0;
+$('#rFind').innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4.5 4.5"/></svg>';
+function palBuild() {
+  return [
+    ...PROJECTS.map(p => ({ t: p.t, k: '프로젝트', s: p.k || '', x: `${(p.tags || []).join(' ')} ${p.d} ${p.role || ''} ${p.team || ''}`, run: () => openProject(p.id) })),
+    ...SPOTS.map(s => ({ t: s.sub || s.label, k: '장소', s: s.label, x: '', run: () => go(s.id) })),
+    ...PROFILE.journey.map((j, i) => ({ t: j.tag, k: '기술', s: `배운 순서 ${i + 1}`, x: '', run: () => openBook(i) })),
+    { t: '방 둘러보기', k: '기능', s: '자동 안내', x: 'tour 투어', run: startTour }, { t: '낮과 밤 바꾸기', k: '기능', s: '', x: 'day night', run: toggleDay },
+    { t: '조명 켜고 끄기', k: '기능', s: '', x: 'lamp light', run: () => { R.toggleLamp(); sfx('metalLatch', .3); } }, { t: '목록으로 보기', k: '기능', s: '3D 없이 전체 읽기', x: 'list', run: () => openList() },
+    { t: '게임 시작', k: '기능', s: 'Emberfall Saga', x: 'game play', run: enterGame }
+  ];
+}
+function palRender() {
+  const q = palIn.value.trim().toLowerCase(); palShown = (q ? palItems.filter(it => `${it.t} ${it.k} ${it.s} ${it.x}`.toLowerCase().includes(q)) : palItems).slice(0, 8); palSel = Math.min(palSel, Math.max(0, palShown.length - 1));
+  palList.innerHTML = palShown.length ? palShown.map((it, i) => `<li role="option" data-i="${i}" aria-selected="${i === palSel}"><b>${esc(it.t)}</b><span>${esc(it.s)}</span><small>${esc(it.k)}</small></li>`).join('') : '<li class="none">찾는 것이 없습니다</li>';
+}
+function openPal() { if (root.hidden) return; stopTour(); palItems = palBuild(); pal.hidden = false; palIn.value = ''; palSel = 0; palRender(); palIn.focus(); }
+function closePal() { pal.hidden = true; }
+function palRun(i) { const it = palShown[i]; if (!it) return; closePal(); list.hidden = true; it.run(); }
+palIn.addEventListener('input', () => { palSel = 0; palRender(); });
+palIn.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); palSel = (palSel + (e.key === 'ArrowDown' ? 1 : palShown.length - 1)) % Math.max(1, palShown.length); palRender(); }
+  else if (e.key === 'Enter') { e.preventDefault(); palRun(palSel); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePal(); }
+});
+pal.addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) palRun(Number(li.dataset.i)); else if (e.target === pal) closePal(); });
+$('#rFind').onclick = openPal;
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !root.hidden) { e.preventDefault(); pal.hidden ? openPal() : closePal(); } });
+
+/* ---------- small switches in the panel ---------- */
+root.addEventListener('click', e => {
+  const w = e.target.closest('[data-wide]'), f = e.target.closest('[data-filter]');
+  if (w) { const on = root.classList.toggle('wide'); w.setAttribute('aria-pressed', String(on)); w.textContent = on ? '좁게 보기' : '넓게 보기'; resize(); }
+  if (f) { setFilter(f.dataset.filter || null); if (current !== 'projects') go('projects'); }
 });
 
 /* ---------- boot ---------- */
@@ -282,6 +360,6 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (root.hidden || entering) return; if (document.hidden) { running = false; cancelAnimationFrame(raf); } else if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } });
   if (location.hash === '#game') { go('game', { silent: true }); enterGame(); return; }
   go('home', { silent: true, quiet: true }); route();
-  window.__room = { go, openProject, cam, SPOTS, toggleDay, get R() { return R; }, get scene() { return scene; }, get camera() { return camera; } };
+  window.__room = { go, openProject, cam, SPOTS, startTour, stopTour, openPal, say, toggleDay, get R() { return R; }, get scene() { return scene; }, get camera() { return camera; } };
 }
 boot();
