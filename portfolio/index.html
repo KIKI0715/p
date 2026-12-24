@@ -221,6 +221,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #dock button[aria-current="true"]::after { opacity: 1; }
 #dock [data-spot="about"] { --tile: #4f8ff0; --ink: #fff; } #dock [data-spot="projects"] { --tile: #ff9a3c; } #dock [data-spot="skills"] { --tile: #9a7bea; --ink: #fff; }
 #dock [data-spot="game"] { --tile: #ef5f55; --ink: #fff; } #dock [data-spot="contact"] { --tile: #a6dc4a; }
+#rbar .ico { width: 30px; height: 26px; display: grid; place-items: center; padding: 0; background: none; border: 0; border-radius: 7px; color: var(--bone); } #rbar .ico:hover { background: rgba(10, 14, 24, .35); }
+#rPins { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .5s; } #rPins.on { opacity: 1; }
+#rPins button { position: absolute; left: 0; top: 0; margin: -11px 0 0 -11px; display: flex; align-items: center; gap: 8px; padding: 0; background: none; border: 0; transition: opacity .3s; will-change: transform; }
+#rPins i { width: 22px; height: 22px; border-radius: 50%; background: rgba(236, 228, 210, .22); border: 1.5px solid var(--bone); box-shadow: 0 0 0 0 rgba(255, 138, 60, .7); animation: pin 2.4s ease-out infinite; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); position: relative; }
+#rPins i::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--ember); }
+#rPins span { padding: 2px 10px; border-radius: 99px; background: rgba(10, 14, 24, .72); font-size: 13.5px; white-space: nowrap; }
+#rPins button:hover span { background: var(--ember); color: #1a0c02; }
+@keyframes pin { 0% { box-shadow: 0 0 0 0 rgba(255, 138, 60, .65); } 100% { box-shadow: 0 0 0 16px rgba(255, 138, 60, 0); } }
+#rLoad { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; background: #06080f; transition: opacity .7s; } #rLoad.gone { opacity: 0; pointer-events: none; }
+#rLoad div { display: grid; justify-items: center; gap: 6px; } #rLoad b { font-family: var(--display); font-size: 54px; line-height: 1; letter-spacing: .02em; } #rLoad span { color: var(--ember); font-size: 16px; }
+#rLoad em { display: block; width: 190px; height: 3px; margin-top: 18px; background: rgba(236, 228, 210, .16); overflow: hidden; } #rLoad i { display: block; height: 100%; background: var(--ember); transform: scaleX(.06); transform-origin: left; transition: transform .3s; }
+.points { margin: 0; display: grid; gap: 10px; padding: 14px 0 2px; border-top: 1px solid var(--line); } .points div { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 12px; } .points dt { color: var(--ember); font-weight: 600; font-size: 14.5px; padding-top: 2px; } .points dd { margin: 0; font-size: 15.5px; line-height: 1.65; }
+@media (prefers-reduced-motion: reduce) { #rPins i { animation: none; } }
 #rTip { position: absolute; left: 0; top: 0; z-index: 4; padding: 3px 10px; font-size: 14px; background: #10151f; border: 1px solid var(--line); pointer-events: none; white-space: nowrap; }
 #rPanel { position: absolute; top: 35px; right: 0; bottom: 0; z-index: 4; width: min(520px, 100%); box-sizing: border-box; overflow-y: auto; background: #10151f; border-left: 1px solid var(--line); box-shadow: -30px 0 80px rgba(0, 0, 0, .45); padding: 22px clamp(18px, 3vw, 30px) 40px; user-select: text; -webkit-user-select: text; }
 #rBody { display: grid; gap: 14px; }
@@ -254,7 +267,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #rZoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
 @media (min-width: 761px) { #room.open #dock { left: calc(50% - 260px); } #room.open #rHint { left: calc(50% - 260px); } }
 @media (max-width: 760px) {
-  #rbar .role { display: none; } #rIntro { display: none; } #dock { gap: 7px; padding: 8px 9px 11px; } #dock button { width: 48px; height: 48px; }
+  #rbar .role { display: none; } #rIntro { display: none; } #rPins span { display: none; } #dock { gap: 7px; padding: 8px 9px 11px; } #dock button { width: 48px; height: 48px; }
   #rPanel { top: auto; left: 0; width: 100%; height: 62%; border-left: 0; border-top: 1px solid var(--line); box-shadow: 0 -20px 60px rgba(0, 0, 0, .5); padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
   #room.open #dock, #room.open #rHint { display: none; }
   .gal img { height: 200px; } .gal.tall img { height: 320px; } #rBody .journey { grid-template-columns: 1fr; }
@@ -264,7 +277,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 <body>
 <div id="room">
   <canvas id="rc" aria-label="3D 작업실 방: 벽에는 프로젝트 포스터, 왼쪽에는 책상과 책 선반, 오른쪽에는 게임이 나오는 TV"></canvas>
-  <header id="rbar"><b id="rName"></b><span class="role" id="rRole"></span><span class="where" id="rWhere"></span><span class="sp"></span><button class="chip" data-list>목록으로 보기</button></header>
+  <header id="rbar"><b id="rName"></b><span class="role" id="rRole"></span><span class="where" id="rWhere"></span><span class="sp"></span><button class="ico" id="rDay"></button><button class="ico" id="rSound"></button><button class="chip" data-list>목록으로 보기</button></header>
+  <div id="rPins"></div>
+  <div id="rLoad"><div><b>KIKI</b><span>AI Native Designer</span><em><i></i></em></div></div>
   <div id="rIntro"><p class="label">PORTFOLIO</p><h1><span id="riName"></span><em id="riRole"></em></h1><p id="riLead"></p></div>
   <div id="rNote"></div>
   <p id="rHint" role="status"></p>
