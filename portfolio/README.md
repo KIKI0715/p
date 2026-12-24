@@ -56,3 +56,15 @@ npm run build      # dist/ 폴더에 배포용 파일 생성
 ## 에셋과 라이선스
 
 모델, 효과음, 음악은 [Patch](https://patch.gg) 에셋 라이브러리에서 가져온 CC0 / CC BY 4.0 작품입니다(KayKit, Kenney, Juhani Junkala, Kevin MacLeod). 전체 출처는 `public/assets/CREDITS.md`, 라이선스 전문은 `public/assets/LICENSES/`에 있고 게임 안 일지에도 표시됩니다. CC BY 작품이 있으니 이 출처 표기는 지우지 마세요.
+
+## 구조 (방이 본체)
+
+첫 화면은 3D 작업실 방입니다(`src/room.js`). 아래 독에서 장소를 고르면 카메라가 그리로 이동하고, 내용은 옆 패널에 HTML로 열립니다.
+
+- 벽의 포스터 = 프로젝트 (이미지는 `public/assets/work/`)
+- 책상 모니터 = 소개, 선반의 책 = 배운 순서, 우편함 = 연락처
+- TV = Emberfall Saga 게임. 누를 때 `src/main.js`를 불러옵니다. 게임 설정의 "방으로 돌아가기"로 복귀합니다.
+- 상단 "목록으로 보기"는 3D 없이 전체 내용을 한 장으로 보여 줍니다. WebGL이 없으면 자동으로 이 목록이 열립니다.
+- 바로가기: `#projects`, `#about`, `#skills`, `#contact`, `#game`, 프로젝트별 `#walkple` 등
+
+내용은 모두 `src/profile.js`에 있습니다. 프로젝트에 `imgs`를 넣으면 포스터와 갤러리에 쓰입니다.

@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--ARTIFACT-START-->
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Emberfall Saga</title>
+<title>KIKI 포트폴리오</title>
+<meta name="claude:search" content="KIKI의 포트폴리오. 3D로 만든 작업실 방을 둘러보며 벽의 포스터를 눌러 프로젝트를, 책상과 선반과 우편함에서 소개와 기술과 연락처를 봅니다. 방 안의 TV를 켜면 Emberfall Saga라는 3인칭 액션 게임이 시작됩니다. 어두운 밤의 방, 따뜻한 조명, 인터랙티브 포트폴리오.">
+<meta name="description" content="AI Native Designer KIKI의 포트폴리오. 작업실 방을 둘러보며 프로젝트를 열어 보세요.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c111d'/%3E%3Cpath d='M9 7v18M9 16l11-9M12.5 13.5 21 25' fill='none' stroke='%23ff8a3c' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: one full-bleed 3D world; every piece of UI is a thin carved overlay pinned to an edge. Single dark world by choice. */
@@ -183,10 +186,83 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 640px) { #keys { display: none; } #quest ul { display: none; } #compass { top: 58px; width: 78vw; } #boss { top: 108px; } #toast { top: 30%; } }
 @media (pointer: coarse) { #keys { display: none; } #vitals { width: min(200px, 40vw); } #prompt { bottom: 40%; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- the room (first screen) ---------- */
+#room { position: relative; height: 100%; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+#rc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#rc.pt { cursor: pointer; } #rc.grab { cursor: grabbing; }
+#rbar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 12px; min-height: 42px; padding: env(safe-area-inset-top, 0px) var(--gr) 0 var(--gl); background: rgba(10, 14, 24, .72); border-bottom: 1px solid var(--line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 14.5px; }
+#rbar b { font-family: var(--display); font-size: 16px; letter-spacing: .04em; }
+#rbar .role { color: var(--bone-dim); } #rbar .where { color: var(--ember); } #rbar .sp { flex: 1; }
+#rbar .chip { padding: 4px 12px; background: none; }
+#rIntro { position: absolute; left: clamp(16px, 5vw, 80px); bottom: 124px; z-index: 1; max-width: min(560px, 80%); display: grid; gap: 10px; pointer-events: none; opacity: 0; transition: opacity .5s; text-shadow: 0 2px 14px rgba(4, 6, 12, .95); }
+#room.athome.ready:not(.open) #rIntro { opacity: 1; }
+#rIntro h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(52px, 9vw, 104px); line-height: .9; display: grid; gap: 12px; }
+#rIntro h1 em { font-style: normal; font-weight: 500; font-size: clamp(20px, 2.8vw, 31px); line-height: 1.2; color: var(--ember); }
+#rIntro p { margin: 0; font-size: 17px; }
+#rNote { position: absolute; top: 54px; right: var(--gr); z-index: 2; display: grid; gap: 2px; text-align: left; padding: 10px 16px 10px 14px; background: var(--slab); border: 1px solid var(--line); border-left: 3px solid var(--ember); max-width: min(300px, calc(100% - 32px)); }
+#rNote b { font-size: 13px; font-weight: 500; letter-spacing: .04em; color: var(--ember); } #rNote span { font-size: 15px; } #rNote:hover { border-color: var(--ember); }
+#rHint { position: absolute; left: 50%; bottom: 96px; z-index: 2; transform: translateX(-50%); margin: 0; padding: 3px 12px; font-size: 14px; color: var(--bone-dim); background: var(--slab); white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+#rHint:empty { display: none; }
+#dock { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 3; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; width: min(calc(100% - 32px), 468px); background: var(--slab); border: 1px solid var(--line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: left .4s; }
+#dock button { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 3px; padding: 8px 2px 6px; background: none; border: 0; border-top: 2px solid transparent; color: var(--bone-dim); font-size: 12.5px; }
+#dock button span { white-space: nowrap; }
+#dock button:hover { color: var(--bone); background: rgba(236, 228, 210, .07); }
+#dock button[aria-current="true"] { color: var(--ember); border-top-color: var(--ember); }
+#rTip { position: absolute; left: 0; top: 0; z-index: 4; padding: 3px 10px; font-size: 14px; background: #10151f; border: 1px solid var(--line); pointer-events: none; white-space: nowrap; }
+#rPanel { position: absolute; top: 42px; right: 0; bottom: 0; z-index: 4; width: min(520px, 100%); box-sizing: border-box; overflow-y: auto; background: #10151f; border-left: 1px solid var(--line); box-shadow: -30px 0 80px rgba(0, 0, 0, .45); padding: 22px clamp(18px, 3vw, 30px) 40px; user-select: text; -webkit-user-select: text; }
+#rBody { display: grid; gap: 14px; }
+#rBody h2, .pitem h2 { margin: 0; font-size: clamp(24px, 3.4vw, 30px); font-weight: 700; line-height: 1.3; text-wrap: balance; }
+#rBody h3 { margin: 6px 0 0; font-size: 17px; font-weight: 600; }
+#rBody p, .pitem p { margin: 0; font-size: 16.5px; line-height: 1.75; }
+#rBody a, .pitem a { color: var(--ember); }
+#rBody .label, .pitem .label { margin: 0; color: var(--ember); }
+#rBody .kind, .pitem .kind { margin-top: -8px; color: var(--bone-dim); font-size: 15px; }
+#rBody .journey { grid-template-columns: 1fr 1fr; }
+#rClose { position: sticky; top: 0; float: right; z-index: 1; margin: -6px -6px 0 8px; width: 36px; height: 36px; background: #10151f; border: 1px solid var(--line); font-size: 18px; line-height: 1; }
+#rClose:hover { border-color: var(--ember); }
+.gal { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; margin-inline: -4px; padding: 4px; }
+.gal .shot { flex: none; padding: 0; border: 1px solid var(--line); background: #0a0e18; scroll-snap-align: center; max-width: 100%; cursor: zoom-in; }
+.gal img { display: block; height: 230px; width: auto; max-width: 100%; object-fit: contain; }
+.gal.tall img { height: 380px; }
+.galnav { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--bone-dim); margin-top: -6px; }
+.galnav button, .pnav button { background: none; border: 1px solid var(--line); padding: 3px 12px; } .galnav button:hover, .pnav button:hover { border-color: var(--ember); color: var(--ember); }
+.pnav { display: flex; justify-content: space-between; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pnav button { font-size: 14px; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.out { display: inline-block; border: 1px solid var(--ember); padding: 7px 16px; text-decoration: none; font-weight: 600; } .out:hover { background: var(--ember); color: #1a0c02 !important; }
+.linkish { background: none; border: 0; padding: 0; color: var(--bone-dim); text-decoration: underline; font-size: 14.5px; }
+.pidx { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pidx button { width: 100%; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; padding: 6px; background: none; border: 1px solid var(--line); }
+.pidx button:hover { border-color: var(--ember); }
+.pidx img, .pidx i { width: 76px; height: 54px; object-fit: cover; display: block; }
+.pidx b { display: block; font-size: 16px; font-weight: 600; } .pidx small { display: block; font-size: 13.5px; color: var(--bone-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rList { z-index: 6; background: rgba(6, 9, 16, .92); align-items: start; }
+#rList .sheet { gap: 18px; } .pitem { display: grid; gap: 12px; padding: 18px 0; border-top: 1px solid var(--line); scroll-margin-top: 12px; } .pitem:first-of-type { border-top: 0; }
+#rZoom { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: 16px; background: rgba(4, 6, 12, .94); cursor: zoom-out; border: 0; }
+#rZoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
+@media (min-width: 761px) { #room.open #dock { left: calc(50% - 260px); } #room.open #rHint { left: calc(50% - 260px); } }
+@media (max-width: 760px) {
+  #rbar .role { display: none; } #rIntro { bottom: 128px; } #rIntro h1 { font-size: 64px; }
+  #rPanel { top: auto; left: 0; width: 100%; height: 62%; border-left: 0; border-top: 1px solid var(--line); box-shadow: 0 -20px 60px rgba(0, 0, 0, .5); padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+  #room.open #dock, #room.open #rHint { display: none; }
+  .gal img { height: 200px; } .gal.tall img { height: 320px; } #rBody .journey { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
-<div id="app">
+<div id="room">
+  <canvas id="rc" aria-label="3D 작업실 방: 벽에는 프로젝트 포스터, 왼쪽에는 책상과 책 선반, 오른쪽에는 게임이 나오는 TV"></canvas>
+  <header id="rbar"><b id="rName"></b><span class="role" id="rRole"></span><span class="where" id="rWhere"></span><span class="sp"></span><button class="chip" data-list>목록으로 보기</button></header>
+  <div id="rIntro"><p class="label">PORTFOLIO</p><h1><span id="riName"></span><em id="riRole"></em></h1><p id="riLead"></p></div>
+  <button id="rNote"></button>
+  <p id="rHint" role="status"></p>
+  <nav id="dock" aria-label="방 안의 장소"></nav>
+  <div id="rTip" hidden></div>
+  <aside id="rPanel" aria-label="내용" hidden><button id="rClose" data-close aria-label="닫기">×</button><div id="rBody"></div></aside>
+  <div id="rList" class="overlay" hidden><article class="sheet"></article></div>
+  <button id="rZoom" aria-label="이미지 닫기" hidden><img alt=""></button>
+</div>
+<div id="app" hidden>
   <canvas id="c" aria-label="3D 세계: 모닥불을 중심으로 네 곳의 묘역이 있는 밤의 숲"></canvas>
   <div class="vignette"></div>
   <div id="hurt"></div>
@@ -201,6 +277,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
         <button class="chip" id="btnSound" aria-pressed="true">소리 켬</button>
         <button class="chip" id="btnKeys">조작 안내 다시 보기</button>
         <button class="chip" data-reset>처음부터 다시</button>
+        <button class="chip" data-room>방으로 돌아가기</button>
       </div></div>
     <div id="vitals">
       <div class="who"><b id="whoName"></b><span class="label" id="lvl">Lv 1</span></div>
@@ -229,7 +306,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
       <p id="tLead"></p>
       <div class="acts">
         <button class="btn" id="btnStart" disabled>불러오는 중 0%</button>
-        <button class="btn ghost" id="btnSkip">게임 없이 바로 보기</button>
+        <button class="btn ghost" id="btnSkip">방으로 돌아가기</button>
       </div>
     </div>
   </div>
@@ -237,7 +314,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   <div id="panel" class="overlay" hidden><article class="sheet" id="panelSheet"></article></div>
   <div id="journal" class="overlay" hidden><article class="sheet" id="journalSheet"></article></div>
 </div>
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/room.js"></script>
 <!--ARTIFACT-END-->
 </body>
 </html>

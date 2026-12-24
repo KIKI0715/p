@@ -121,7 +121,9 @@ $('#btnSettings').onclick = e => { e.stopPropagation(); toggleSettings(); };
 $('#settings').addEventListener('click', e => e.stopPropagation());
 addEventListener('click', () => { if (!$('#settings').hidden) toggleSettings(false); });
 $('#btnKeys').onclick = () => { const k = $('#keys'); k.classList.remove('dim'); toggleSettings(false); setTimeout(() => k.classList.add('dim'), 15000); };
-$('#btnSkip').onclick = () => openJournal(true);
+const backToRoom = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} location.reload(); };
+$('#btnSkip').onclick = backToRoom;
+document.querySelectorAll('[data-room]').forEach(b => { b.onclick = backToRoom; });
 $('#btnJournal').onclick = () => openJournal(false);
 // shareable links: #about, #skills, #projects, #contact, #journal open the reading view directly
 function hashRoute() { const h = location.hash.slice(1); if (h !== 'journal' && !PROFILE.realms.some(r => r.id === h)) return; openJournal(true); const el = document.getElementById('sec-' + h); if (el) el.scrollIntoView(); }
