@@ -1,5 +1,5 @@
 /* The studio itself: geometry, materials, light and everything that moves. room.js owns the camera and the UI;
-   this file only builds the place and keeps it alive. Everything is procedural except a few props borrowed from the game. */
+   this file only builds the place and keeps it alive. Walls, light, screens and small desk items are procedural; the furniture is KayKit Furniture Bits (CC0) and a few props come from the game. */
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -84,6 +84,7 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   const monGlow = new T.PointLight('#8fb0ff', 1.3, 2.2, 2); monGlow.position.set(-2.66, 1.15, -1.25); scene.add(monGlow);
   const tvGlow = new T.PointLight('#ff9a5a', 2.4, 3.2, 2); tvGlow.position.set(2.15, .9, -1.65); scene.add(tvGlow);
   const mailL = new T.PointLight('#ffd2a0', 2, 3.2, 2); mailL.position.set(-2.3, 1.9, 1.9); scene.add(mailL);
+  const sideL = new T.PointLight('#ffb066', 3.2, 3, 2); sideL.position.set(2.7, 1.05, -.8); scene.add(sideL);
   const strL = [-1.6, 1.4].map(x => { const l = new T.PointLight('#ffc98a', .8, 3.4, 2); l.position.set(x, 2.6, -2.2); scene.add(l); return l; });
 
   /* ---------- materials shared by furniture ---------- */
@@ -95,9 +96,7 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   add(new T.CircleGeometry(1.3, 64), new T.MeshStandardMaterial({ map: rug, transparent: true, roughness: 1 }), .3, .008, .3, { rx: -Math.PI / 2, cast: false });
 
   /* ---------- desk ---------- */
-  rbox(.8, .045, 1.86, wood, -2.79, .74, -1.2); blob(-2.8, -1.2, 1.3, 2.3);
-  for (const z of [-2.02, -.38]) { box(.05, .72, .05, dark, -3.1, .36, z); box(.05, .72, .05, dark, -2.46, .36, z); box(.64, .04, .04, dark, -2.78, .12, z); }
-  rbox(.6, .58, .46, white, -2.84, .31, -1.74, { r: .015 }); for (let i = 0; i < 3; i++) { box(.012, .16, .4, M('#cfc9ba', { roughness: .5 }), -2.535, .14 + i * .185, -1.74, { cast: false }); box(.014, .014, .14, metal, -2.522, .2 + i * .185, -1.74, { cast: false }); }
+  blob(-2.8, -1.2, 1.3, 2.3);
   box(.42, .004, .86, M('#22273a', { roughness: .9 }), -2.7, .765, -1.2, { cast: false });
   cyl(.11, .13, .014, dark, -3.02, .77, -1.25); box(.03, .3, .07, dark, -3.05, .92, -1.25);
   const monBody = rbox(.032, .46, .78, dark, -3.02, 1.17, -1.25, { r: .012 });
@@ -141,15 +140,12 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   rbox(.48, .08, .46, fabric, 0, .49, 0, { parent: chair, r: .035 }); rbox(.07, .52, .44, fabric, .23, .82, 0, { parent: chair, r: .03, rz: -.12 }); cyl(.028, .028, .4, metal, 0, .25, 0, { parent: chair }); box(.03, .22, .03, dark, .2, .56, 0, { parent: chair });
   for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; box(.28, .028, .045, dark, Math.cos(a) * .14, .055, Math.sin(a) * .14, { parent: chair, ry: -a }); sph(.028, dark, Math.cos(a) * .28, .028, Math.sin(a) * .28, { parent: chair, seg: 10 }); }
   /* floor lamp, bin, book stack */
-  cyl(.013, .013, 1.6, metal, -2.9, .8, -2.35); cyl(.16, .17, .025, dark, -2.9, .013, -2.35);
   const shadeM = new T.MeshStandardMaterial({ color: '#ffd9a8', emissive: '#ff9a4a', emissiveIntensity: 2.4, side: T.DoubleSide, roughness: 1 });
-  const shade = add(new T.CylinderGeometry(.11, .2, .28, 28, 1, true), shadeM, -2.9, 1.62, -2.35, { cast: false }); mark(shade, { kind: 'lamp', tip: '조명 켜고 끄기' });
   cyl(.13, .1, .3, M('#2a3042', { roughness: .5, side: T.DoubleSide }), -2.22, .15, -2.32, { open: true }); for (let i = 0; i < 5; i++) add(new T.IcosahedronGeometry(.045 + rnd() * .02, 0), M('#f2ecdc', { roughness: 1 }), -2.22 + (rnd() - .5) * .12 + (i > 3 ? .3 : 0), i > 3 ? .045 : .2 + rnd() * .1, -2.32 + (rnd() - .5) * .12 + (i > 3 ? .25 : 0));
   let sy = .0; for (let i = 0; i < 6; i++) { const bh = .034 + rnd() * .022; rbox(.3, bh, .22, M(cols[(i * 3) % cols.length], { roughness: .7 }), -1.72, sy + bh / 2 + .002, -2.2, { ry: (rnd() - .5) * .5, r: .004 }); sy += bh; }
   cyl(.04, .034, .08, white, -1.72, sy + .04, -2.2);
 
   /* ---------- shelf of skills ---------- */
-  rbox(.27, .032, 1.9, wood, -3.06, 1.72, -1.15, { r: .008 }); for (const z of [-1.95, -.35]) { box(.2, .02, .02, dark, -3.09, 1.7, z); box(.02, .2, .02, dark, -3.18, 1.62, z); }
   let bz = -2.03; const books = [];
   PROFILE.journey.forEach((j, i) => {
     const t = .078 + rnd() * .024, h = .27 + rnd() * .1, c = cols[i % cols.length], light = c === '#d9d4c6' || c === '#d8b24a';
@@ -170,7 +166,7 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   const winN = add(new T.PlaneGeometry(.94, 1.12), nightM, -3.196, 1.65, .55, { ry: Math.PI / 2, cast: false }), winD = add(new T.PlaneGeometry(.94, 1.12), dayM, -3.194, 1.65, .55, { ry: Math.PI / 2, cast: false });
   mark([winN, winD], { kind: 'day', tip: '낮과 밤 바꾸기' });
   for (const [y, hh, z, d] of [[2.23, .06, .55, 1.06], [1.07, .06, .55, 1.06], [1.65, 1.16, .05, .06], [1.65, 1.16, 1.05, .06], [1.65, 1.16, .55, .035], [1.65, .035, .55, 1.0]]) box(.06, hh, d, white, -3.17, y, z, { cast: false });
-  rbox(.16, .035, 1.16, white, -3.12, 1.03, .55, { r: .01 }); cyl(.04, .032, .07, M('#b5653a', { roughness: .9 }), -3.1, 1.085, .25); const cactus = sph(.04, M('#4f8a55', { roughness: .8 }), -3.1, 1.16, .25); cactus.scale.set(1, 1.7, 1);
+  rbox(.16, .035, 1.16, white, -3.12, 1.03, .55, { r: .01 });
   cyl(.012, .012, 1.5, metal, -3.12, 2.36, .55, { rx: Math.PI / 2 });
   for (const z of [-.08, 1.18]) { const cg = new T.PlaneGeometry(.38, 1.42, 18, 1), p = cg.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 44) * .028); cg.computeVertexNormals(); add(cg, M('#b9c2d6', { roughness: 1, side: T.DoubleSide, transparent: true, opacity: .93 }), -3.1, 1.64, z, { ry: Math.PI / 2 }); }
   /* clock that tells the real time */
@@ -186,14 +182,12 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   const post = add(new T.PlaneGeometry(.42, .295), M('#ffffff', { map: card, roughness: .9 }), -3.165, 1.53, 1.6, { ry: Math.PI / 2, cast: false }); post.rotation.z = .04; sph(.012, M('#ef5f55', { roughness: .3 }), -3.16, 1.66, 1.6, { seg: 10 });
   rbox(.09, .2, .38, wood, -3.14, 1.1, 1.62, { r: .01 }); box(.01, .17, .27, M('#f6f0e2'), -3.12, 1.2, 1.6, { rz: -.12 }); box(.01, .15, .24, M('#cfe2f7'), -3.1, 1.19, 1.66, { rz: -.18 }); box(.01, .13, .2, M('#ffd27a'), -3.085, 1.17, 1.56, { rz: -.24 });
   const mailHit = add(new T.BoxGeometry(.2, .85, .78), new T.MeshBasicMaterial({ visible: false }), -3.12, 1.38, 1.62, { cast: false }); mark(mailHit, { kind: 'spot', id: 'contact', tip: '연락처' });
-  /* the pencil from the game at prop size, a beanbag and a floor cushion */
+  /* the pencil from the game at prop size; the armchair, side table and cushions are placed with the furniture below */
   const pen = new T.Group(); cyl(.045, .045, 1.5, M('#f2c23a', { roughness: .5 }), 0, .75, 0, { seg: 6, parent: pen }); cyl(0, .045, .16, M('#e9cfa6'), 0, 1.58, 0, { seg: 6, parent: pen }); cyl(0, .014, .05, dark, 0, 1.635, 0, { seg: 6, parent: pen }); cyl(.047, .047, .05, metal, 0, .02, 0, { seg: 12, parent: pen }); cyl(.046, .046, .08, M('#e98a9a'), 0, -.04, 0, { seg: 12, parent: pen }); pen.position.set(-2.95, .1, 2.38); pen.rotation.z = .2; pen.rotation.x = -.08; scene.add(pen);
-  const bagM = M('#2f6f74', { roughness: 1 }); const bag = sph(.52, bagM, -2.35, .28, .78, { seg: 28 }); bag.scale.set(1.05, .58, 1); const bag2 = sph(.36, bagM, -2.64, .56, .62, { seg: 24 }); bag2.scale.set(.9, .75, .85); blob(-2.4, .75, 1.5, 1.4);
-  rbox(.5, .1, .5, M('#d8b24a', { roughness: 1 }), -1.5, .05, 1.75, { ry: .4, r: .045 });
+  blob(-2.45, .72, 1.5, 1.4); blob(-2.84, 1.72, .7, .7); blob(-1.5, 1.75, .7, .6);
 
   /* ---------- TV corner: the game lives here ---------- */
-  rbox(1.42, .4, .48, wood, 2.2, .3, -2.33, { r: .015 }); for (const x of [1.6, 2.8]) for (const z of [-2.5, -2.16]) cyl(.022, .014, .1, dark, x, .05, z, { seg: 10 }); blob(2.2, -2.3, 1.9, .95);
-  for (const x of [1.87, 2.53]) { box(.62, .3, .012, woodD, x, .3, -2.086, { cast: false }); sph(.014, metal, x + (x < 2.2 ? .24 : -.24), .3, -2.075, { seg: 10 }); }
+  blob(2.2, -2.3, 1.9, .95);
   const tv = new T.Group(); tv.position.set(2.2, .82, -2.3); tv.rotation.y = .16; scene.add(tv);
   const tvBody = rbox(.84, .64, .5, M('#bdb6a6', { roughness: .5 }), 0, 0, 0, { parent: tv, r: .05 }); rbox(.72, .52, .03, M('#12141a', { roughness: .3 }), 0, .02, .245, { parent: tv, r: .03, cast: false });
   const tvU = { tA: { value: null }, tB: { value: null }, mixv: { value: 0 }, time: { value: 0 }, on: { value: 1 } };
@@ -207,15 +201,13 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   rbox(.32, .055, .22, dark, 1.78, .53, -2.28, { r: .012 }); add(new T.CircleGeometry(.006, 8), new T.MeshBasicMaterial({ color: HDR('#6fe8d0', 3) }), 1.9, .53, -2.168, { cast: false });
   const pad = new T.Group(); pad.position.set(1.55, .03, -1.35); pad.rotation.y = .6; scene.add(pad); rbox(.2, .04, .1, M('#d9d4c6', { roughness: .4 }), 0, 0, 0, { parent: pad, r: .018 }); for (const x of [-.06, .06]) cyl(.014, .014, .02, dark, x, .025, 0, { parent: pad, seg: 12 });
   const cable = new T.CatmullRomCurve3([new T.Vector3(1.55, .012, -1.42), new T.Vector3(1.4, .012, -1.75), new T.Vector3(1.75, .012, -1.95), new T.Vector3(1.6, .1, -2.1), new T.Vector3(1.72, .5, -2.2)]); add(new T.TubeGeometry(cable, 40, .006, 6), dark, 0, 0, 0, { cast: false });
-  const cb = rbox(.52, .38, .42, M('#b08a5c', { roughness: 1 }), 2.82, .19, -1.3, { ry: -.2, r: .006 }); box(.54, .002, .06, M('#d9c7a0', { roughness: .6 }), 0, .192, 0, { parent: cb, cast: false }); blob(2.82, -1.3, .9, .8);
+  blob(2.8, -1.42, .95, .95);
   cyl(.13, .11, .42, M('#2a3042', { roughness: .6, side: T.DoubleSide }), 1.18, .21, -2.38, { open: true }); [['#f2ecdc', .12, .1], ['#cfe2f7', -.1, .2], ['#ffd27a', .05, -.16], ['#f3b6c8', -.14, -.05]].forEach(([c, a, b2]) => cyl(.03, .03, .8, M(c, { roughness: .9 }), 1.18 + a * .25, .5, -2.38 + b2 * .2, { rz: a, rx: b2, seg: 14 }));
 
-  /* ---------- right wall: bookcase, door, plant ---------- */
-  rbox(.36, 2.04, 1.34, wood, 3.02, 1.02, -.35, { r: .012 }); box(.3, 1.92, 1.24, woodD, 2.99, 1.02, -.35, { cast: false }); blob(2.9, -.35, .9, 1.7);
-  for (let r = 0; r < 4; r++) { box(.3, .03, 1.24, wood, 2.98, .1 + r * .48, -.35, { cast: false }); let z = -.93, n = 0; while (z < .2) { const t = .045 + rnd() * .06, bh = .24 + rnd() * .15; if (rnd() > .2) rbox(.2, bh, t, M(cols[(r * 3 + n) % cols.length], { roughness: .7 }), 2.94, .115 + r * .48 + bh / 2, z + t / 2, { cast: false, r: .004, rx: rnd() > .9 ? .16 : 0 }); z += t + .006; n++; } }
+  /* ---------- right wall: sideboard and shelves (furniture below), door ---------- */
+  blob(2.95, -.3, .85, 1.7);
   box(.08, 2.12, 1.0, white, 3.17, 1.06, 1.7, { cast: false }); rbox(.05, 2.02, .9, M('#4a372a', { roughness: .6 }), 3.15, 1.03, 1.7, { cast: false, r: .01 }); for (const y of [.55, 1.5]) box(.012, .7, .62, M('#3e2e23', { roughness: .6 }), 3.122, y, 1.7, { cast: false }); cyl(.012, .012, .08, metal, 3.09, 1.02, 1.36, { rz: Math.PI / 2, seg: 10 }); cyl(.012, .012, .12, metal, 3.06, 1.02, 1.41, { rx: Math.PI / 2, seg: 10 });
-  cyl(.19, .14, .34, M('#d9d4c6', { roughness: .6 }), 2.82, .17, 2.2); cyl(.17, .17, .02, M('#2a1c14', { roughness: 1 }), 2.82, .33, 2.2, { cast: false }); blob(2.82, 2.2, .8, .8);
-  const leafG = new T.SphereGeometry(.5, 10, 8); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + rnd(), tilt = .35 + rnd() * .55, len = .5 + rnd() * .35, st = new T.Group(); st.position.set(2.82, .33, 2.2); st.rotation.set(0, a, 0); scene.add(st); const lf = add(leafG, M(i % 3 ? '#3f7a4c' : '#55925a', { roughness: .7 }), 0, 0, 0, { parent: st }); lf.scale.set(.07, len, .2); lf.position.set(Math.sin(tilt) * len * .5, Math.cos(tilt) * len * .5, 0); lf.rotation.z = -tilt; }
+  blob(2.84, 2.24, .9, .9);
 
   /* ---------- ceiling: pendant and string lights ---------- */
   cyl(.004, .004, .72, dark, -.6, 2.64, .6, { cast: false, seg: 6 }); cyl(.05, .05, .02, dark, -.6, 2.99, .6, { cast: false });
@@ -283,13 +275,41 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   const loadModel = name => (MODEL_EXT === '.json'
     ? fetch(ASSETS + 'models/' + name + '.json').then(r => { if (!r.ok) throw new Error(name); return r.json(); }).then(j => { const bin = atob(j.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); const cib = self.createImageBitmap; try { self.createImageBitmap = undefined; } catch (e) {} const pr = gltf.parseAsync(buf.buffer, ''); try { self.createImageBitmap = cib; } catch (e) {} return pr; })
     : gltf.loadAsync(ASSETS + 'models/' + name + '.glb'));
+  /* size is a height, or [width] for flat things */
   function prop(name, size, x, y, z, ry = 0, after) {
-    loadModel(name).then(g => { const o = g.scene; o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; } }); const b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()); const k = size / Math.max(sz.y, .001); o.scale.setScalar(k); o.position.set(-(b.min.x + sz.x / 2) * k, y - b.min.y * k, -(b.min.z + sz.z / 2) * k); const holder = new T.Group(); holder.add(o); holder.position.set(x, 0, z); holder.rotation.y = ry; scene.add(holder); after && after(g, o); }).catch(() => {});
+    loadModel(name).then(g => { const o = g.scene; o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; } }); const b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()); const k = Array.isArray(size) ? size[0] / Math.max(sz.x, sz.z, .001) : size / Math.max(sz.y, .001); o.scale.setScalar(k); o.position.set(-(b.min.x + sz.x / 2) * k, y - b.min.y * k, -(b.min.z + sz.z / 2) * k); const holder = new T.Group(); holder.add(o); holder.position.set(x, 0, z); holder.rotation.y = ry; scene.add(holder); after && after(g, o); }).catch(() => {});
   }
+  /* ---------- furniture: KayKit Furniture Bits (CC0). The .glb files carry no texture; one atlas is loaded here and shared. ---------- */
+  const furnTex = loader.load(ASSETS + 'models/furniturebits_texture.png'); furnTex.flipY = false; furnTex.colorSpace = T.SRGBColorSpace;
+  const furnM = new T.MeshStandardMaterial({ map: furnTex, roughness: .72 }), furnCache = {}, HP = Math.PI / 2;
+  /* x, y, z is where the model's own origin goes (floor centre for most, wall mount for shelves and frames); s is one scale or [x, y, z] in the model's axes */
+  function furn(name, x, y, z, ry = 0, s = 1, after) {
+    mgr.itemStart(name);
+    (furnCache[name] || (furnCache[name] = loadModel(name))).then(g => { const o = g.scene.clone(); o.traverse(c => { if (c.isMesh) { c.material = furnM; c.castShadow = true; c.receiveShadow = true; } }); o.position.set(x, y, z); o.rotation.y = ry; Array.isArray(s) ? o.scale.set(s[0], s[1], s[2]) : o.scale.setScalar(s); scene.add(o); after && after(o); }).catch(() => {}).then(() => mgr.itemEnd(name));
+  }
+  /* a lamp is one mesh: triangles above yMin (the shade) get the glowing material so the lamp can be switched and clicked */
+  const lampTop = yMin => o => o.traverse(c => { if (!c.isMesh) return; const g = c.geometry = c.geometry.clone(), ix = g.index.array, p = g.attributes.position, lo = [], hi = []; for (let i = 0; i < ix.length; i += 3) (Math.min(p.getY(ix[i]), p.getY(ix[i + 1]), p.getY(ix[i + 2])) >= yMin ? hi : lo).push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(lo.concat(hi)); g.clearGroups(); g.addGroup(0, lo.length, 0); g.addGroup(lo.length, hi.length, 1); c.material = [furnM, shadeM]; mark(c, { kind: 'lamp', tip: '조명 켜고 끄기' }); });
+  /* a framed print: the picture sits inside the frame's opening and opens its project */
+  const framed = (n, w, h, id, tip) => o => { const m = new T.MeshStandardMaterial({ color: '#cfc8b8', roughness: .6 }); loader.load(img(n), t => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = MAXA; coverTex(t, w / h); m.map = t; m.color.set('#ffffff'); m.needsUpdate = true; }); const pl = new T.Mesh(new T.PlaneGeometry(w, h), m); pl.position.z = .186; o.add(pl); mark(pl, { kind: 'project', id, tip, minor: true }); };
+  /* desk, drawers, floor lamp, shelf of skills, sill */
+  furn('table_medium_long', -2.79, 0, -1.2, HP, [.62, .7625, .4]); furn('cabinet_small', -2.82, 0, -1.72, HP, [.46, .56, .56]);
+  furn('lamp_standing', -2.9, 0, -2.36, .4, [.36, .68, .36], lampTop(1.85)); furn('shelf_A_big', -3.2, 1.677, -1.15, HP, [.96, .6, .58]); furn('cactus_small_A', -3.1, 1.048, .25, .6, .3);
+  /* reading corner under the window */
+  furn('armchair_pillows', -2.5, 0, .72, 1.92, .58); furn('table_small', -2.84, 0, 1.72, 0, [.42, .46, .42]); furn('lamp_table', -2.86, .46, 1.74, 0, .36, lampTop(.27));
+  furn('pillow_A', -1.5, .08, 1.75, .4, .8); furn('pillow_B', -1.1, .08, 2.08, -.5, .8);
+  /* TV stand and the plants */
+  furn('cabinet_medium', 2.2, 0, -2.33, 0, [.71, .5, .5]); furn('cactus_medium_A', 2.82, 0, -1.45, .5, .68); furn('cactus_medium_B', 2.84, 0, 2.24, -.4, .8);
+  /* right wall: sideboard with two shelves above it */
+  furn('cabinet_medium', 2.98, 0, -.3, -HP, [.67, .62, .44]); furn('shelf_A_big', 3.2, 1.22, -.3, -HP, [.67, .6, .6]); furn('shelf_A_big', 3.2, 1.8, -.3, -HP, [.67, .6, .6]);
+  furn('lamp_table', 2.98, .62, -.8, 0, .38, lampTop(.27)); furn('book_set', 3.02, .745, -.34, -HP, .5); furn('cactus_small_B', 2.96, .62, .1, 1, .34);
+  furn('book_set', 3.05, 1.405, -.74, -HP, .5); furn('book_set', 3.05, 1.405, -.33, -HP, .5); furn('book_single', 3.05, 1.4, -.07, -HP, .5, o => { o.rotation.z = .22; });
+  furn('book_set', 3.05, 1.985, -.3, -HP, .5); furn('pictureframe_standing_B', 3.05, 1.86, .2, -HP, .42);
+  /* a framed print beside the shelves */
+  furn('pictureframe_medium', 3.2, 1.62, .78, -HP, .8, framed('walkple-03-ar', .5, .7, 'walkple', 'Walkple'));
   let guide = null, filter = null; const gBlob = new T.Mesh(new T.PlaneGeometry(.75, .75), blobM); gBlob.rotation.x = -Math.PI / 2; gBlob.renderOrder = 3; gBlob.visible = false; scene.add(gBlob);
   function loadProps() {
     guide = createGuide({ scene, loadModel, look: PROFILE.look, shadows: renderer.shadowMap.enabled, REDUCED, hot });
-    prop('lantern_standing', .34, 2.98, 2.04, -.75, .4); prop('anvil', .16, -3.06, 1.737, -.36, 1.2); prop('pumpkin_orange_jackolantern', .13, -3.1, 1.048, .86, 1.3); prop('blueprint', .12, 2.98, 2.04, .05, -.3);
+    prop('lantern_standing', .3, 3.04, 1.86, -.76, .4); prop('anvil', .16, -3.06, 1.737, -.36, 1.2); prop('pumpkin_orange_jackolantern', .13, -3.1, 1.048, .86, 1.3); prop('blueprint', [.3], 3.04, 1.28, .2, -.3);
   }
 
   /* ---------- post-processing ---------- */
@@ -306,7 +326,7 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   function applyLight(time) {
     const k = day, on = lamp * (1 - k * .85), fl = REDUCED ? 0 : Math.sin(time * 1.3) * .2 + Math.sin(time * 3.7) * .12;
     hemi.intensity = .34 + k * 1.5; hemi.color.copy(cA.copy(nightHemi).lerp(dayHemi, k)); sun.color.copy(cA.copy(nightSun).lerp(daySun, k)); sun.intensity = 34 + k * 330;
-    wash.intensity = (11 - k * 4) * (.35 + .65 * lamp); pend.intensity = 44 * on; lampL.intensity = (9 + fl) * on; shadeM.emissiveIntensity = .15 + 2.25 * on; pendM.emissiveIntensity = .05 + .65 * on; pendBulbM.color.copy(HDR('#ffd9a0', .3 + 3.7 * on));
+    wash.intensity = (11 - k * 4) * (.35 + .65 * lamp); pend.intensity = 44 * on; lampL.intensity = (9 + fl) * on; sideL.intensity = 3.2 * on; shadeM.emissiveIntensity = .12 + 1.3 * on; pendM.emissiveIntensity = .05 + .65 * on; pendBulbM.color.copy(HDR('#ffd9a0', .3 + 3.7 * on));
     for (const l of strL) l.intensity = .8 * on; mailL.intensity = 2 * (1 - k * .6); monGlow.intensity = 1.3 * (1 - k * .5); tvGlow.intensity = (2.4 + (REDUCED ? 0 : Math.sin(time * 5.1) * .3 + Math.sin(time * 13) * .2)) * (1 - k * .5);
     dayM.opacity = k; scene.environmentIntensity = .16 + k * .3; renderer.toneMappingExposure = 1.08 - k * .14; moteM.opacity = .55 - k * .25;
     bulbPos.forEach((_, i) => { const tw = REDUCED ? 1 : .75 + .25 * Math.sin(time * (1.3 + (i % 5) * .37) + i * 1.9); bulbs.setColorAt(i, bulbC.copy(HDR(['#ffd9a0', '#ffb38a', '#ffe9c4'][i % 3], (.2 + 2.9 * on) * tw))); }); bulbs.instanceColor.needsUpdate = true;
