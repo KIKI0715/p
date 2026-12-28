@@ -331,12 +331,12 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   gtao.enabled = !COARSE; composer.addPass(gtao); aoM.opacity = gtao.enabled ? .4 : 1; blobM.opacity = gtao.enabled ? .55 : 1;
   /* lens: what is away from the focus distance goes soft, as it would through a real camera */
   const lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tDepth: { value: gtao.normalRenderTarget.depthTexture }, near: { value: camera.near }, far: { value: camera.far }, focus: { value: 4 }, amt: { value: .5 }, px: { value: new T.Vector2() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float near; uniform float far; uniform float focus; uniform float amt; uniform vec2 px; varying vec2 vUv;\nfloat coc(vec2 uv){ float d = texture2D(tDepth, uv).x; float z = near * far / (far - d * (far - near)); return clamp(abs(1. / focus - 1. / z) * amt, 0., 1.); }\nvoid main(){ float r = coc(vUv); vec3 acc = texture2D(tDiffuse, vUv).rgb; if (r < .04) { gl_FragColor = vec4(acc, 1.); return; } float ws = 1.; for (int i = 0; i < 18; i++) { float a = float(i) * 2.39996, rad = sqrt((float(i) + .5) / 18.); vec2 uv = vUv + vec2(cos(a), sin(a)) * rad * r * px; float w = clamp(coc(uv) / (r * rad + .001), 0., 1.); acc += texture2D(tDiffuse, uv).rgb * w; ws += w; } gl_FragColor = vec4(acc / ws, 1.); }' });
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float near; uniform float far; uniform float focus; uniform float amt; uniform vec2 px; varying vec2 vUv;\nfloat coc(vec2 uv){ float d = texture2D(tDepth, uv).x; float z = near * far / (far - d * (far - near)); return smoothstep(.22, 1.4, abs(z - focus) / min(z, focus)) * amt; }\nvoid main(){ float r = coc(vUv); vec3 acc = texture2D(tDiffuse, vUv).rgb; if (r < .04) { gl_FragColor = vec4(acc, 1.); return; } float ws = 1.; for (int i = 0; i < 18; i++) { float a = float(i) * 2.39996, rad = sqrt((float(i) + .5) / 18.); vec2 uv = vUv + vec2(cos(a), sin(a)) * rad * r * px; float w = clamp(coc(uv) / (r * rad + .001), 0., 1.); acc += texture2D(tDiffuse, uv).rgb * w; ws += w; } gl_FragColor = vec4(acc / ws, 1.); }' });
   lens.enabled = gtao.enabled && !REDUCED; composer.addPass(lens);
   const bloom = new UnrealBloomPass(new T.Vector2(4, 4), .32, .7, 1.25); composer.addPass(bloom);
   const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, time: { value: 0 }, vig: { value: .62 }, grain: { value: .035 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D tDiffuse; uniform float time; uniform float vig; uniform float grain; varying vec2 vUv;\nfloat h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main(){ vec2 q = vUv - .5; float ca = dot(q, q) * .0045; vec3 c = vec3(texture2D(tDiffuse, vUv - q * ca).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + q * ca).b); float d = length(q * vec2(1.05, 1.25)); c *= mix(1., smoothstep(.92, .28, d), vig); c *= vec3(.97, 1.0, 1.05); c += (h(vUv * 900. + fract(time) * 37.) - .5) * grain * (.4 + c.g); gl_FragColor = vec4(max(c, 0.), 1.); }' });
-  composer.addPass(grade); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08; composer.addPass(new OutputPass());
+  composer.addPass(grade); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2; composer.addPass(new OutputPass());
 
   /* ---------- the room lights itself: its own surroundings become the reflection and bounce map ---------- */
   const cubeRT = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType }), cubeCam = new T.CubeCamera(.1, 20, cubeRT), pmRoom = new T.PMREMGenerator(renderer); cubeCam.position.set(-.1, 1.35, .15);
@@ -354,10 +354,10 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   touch = () => { envDirty = true; };
   function applyLight(time) {
     const k = day, on = lamp * (1 - k * .85), fl = REDUCED ? 0 : Math.sin(time * 1.3) * .2 + Math.sin(time * 3.7) * .12;
-    hemi.intensity = .14 + k * 2.3; hemi.color.copy(cA.copy(nightHemi).lerp(dayHemi, k)); hemi.groundColor.copy(cA.copy(nightGround).lerp(dayGround, k)); sun.color.copy(cA.copy(nightSun).lerp(daySun, k)); sun.intensity = 34 + k * 330;
+    hemi.intensity = .22 + k * 2.2; hemi.color.copy(cA.copy(nightHemi).lerp(dayHemi, k)); hemi.groundColor.copy(cA.copy(nightGround).lerp(dayGround, k)); sun.color.copy(cA.copy(nightSun).lerp(daySun, k)); sun.intensity = 34 + k * 330;
     wash.intensity = (11 - k * 4) * (.35 + .65 * lamp); pend.intensity = 44 * on; lampL.intensity = (9 + fl) * on; sideL.intensity = 3.2 * on; shadeM.emissiveIntensity = .12 + 1.3 * on; pendM.emissiveIntensity = .05 + .65 * on; pendBulbM.color.copy(HDR('#ffd9a0', .3 + 3.7 * on));
     for (const l of strL) l.intensity = .8 * on; mailL.intensity = 2 * (1 - k * .6); monGlow.intensity = 1.3 * (1 - k * .5); tvGlow.intensity = (2.4 + (REDUCED ? 0 : Math.sin(time * 5.1) * .3 + Math.sin(time * 13) * .2)) * (1 - k * .5);
-    dayM.opacity = k; scene.environmentIntensity = envRT ? ENV * (1 + k * 1.4) : .16 + k * .3; renderer.toneMappingExposure = 1.08 - k * .14; moteM.opacity = .55 - k * .25;
+    dayM.opacity = k; scene.environmentIntensity = envRT ? ENV * (1 + k * 1.4) : .16 + k * .3; renderer.toneMappingExposure = 1.2 - k * .14; moteM.opacity = .55 - k * .25;
     bulbPos.forEach((_, i) => { const tw = REDUCED ? 1 : .75 + .25 * Math.sin(time * (1.3 + (i % 5) * .37) + i * 1.9); bulbs.setColorAt(i, bulbC.copy(HDR(['#ffd9a0', '#ffb38a', '#ffe9c4'][i % 3], (.2 + 2.9 * on) * tw))); }); bulbs.instanceColor.needsUpdate = true;
   }
   function update(dt, time, hover) {
@@ -380,7 +380,7 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
     scene, camera, renderer, hot, posters, update,
     render() { composer.render(); },
     resize(w, h) { renderer.setSize(w, h, false); composer.setSize(w, h); lens.uniforms.px.value.set(1 / w, 1 / h).multiplyScalar(Math.max(4, h / 120)); },
-    setFocus(d) { const f = Math.max(.4, d); lens.uniforms.focus.value += (f - lens.uniforms.focus.value) * .2; lens.uniforms.amt.value = Math.min(1.25, Math.max(.3, 2.3 / f)); },
+    setFocus(d) { const f = Math.max(.4, d); lens.uniforms.focus.value += (f - lens.uniforms.focus.value) * .2; lens.uniforms.amt.value = Math.min(1, Math.max(.3, 2.3 / f)); },
     toggleDay() { dayT = dayT ? 0 : 1; return dayT; }, toggleLamp() { lampT = lampT ? 0 : 1; return lampT; }, isDay: () => dayT === 1,
     loadProps, get guide() { return guide; }, setFilter(c) { filter = c || null; },
     /* a slow machine first gives up the two costly passes, and only then the rest */
