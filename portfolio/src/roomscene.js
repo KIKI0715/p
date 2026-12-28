@@ -8,6 +8,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { drawCover, hasCover } from './covers.js';
 import { createGuide } from './roomguide.js';
@@ -31,7 +32,7 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
 
   const mgr = new T.LoadingManager(); let readyFired = false;
   const fireReady = () => { if (!readyFired) { readyFired = true; onReady && onReady(); } };
-  mgr.onProgress = (u, l, t) => onProgress && onProgress(l / t); mgr.onLoad = fireReady; mgr.onError = () => {};
+  let touch = () => {}; mgr.onProgress = (u, l, t) => { touch(); onProgress && onProgress(l / t); }; mgr.onLoad = fireReady; mgr.onError = () => {};
   const loader = new T.TextureLoader(mgr);
 
   /* ---------- helpers ---------- */
@@ -46,6 +47,13 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   const sph = (r, m, x, y, z, o = {}) => add(new T.SphereGeometry(r, o.seg || 20, 14), m, x, y, z, o);
   const HDR = (hex, k) => new T.Color(hex).multiplyScalar(k);
   const hot = [], posters = {};
+  /* no real surface has one flat colour and one flat gloss: mottle both slightly, in world space */
+  const worn = (m, tone = .1, gloss = .22, freq = 1) => { m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;\nfloat wh(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat wn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(wh(i), wh(i + vec3(1, 0, 0)), f.x), mix(wh(i + vec3(0, 1, 0)), wh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(wh(i + vec3(0, 0, 1)), wh(i + vec3(1, 0, 1)), f.x), mix(wh(i + vec3(0, 1, 1)), wh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }')
+      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat wA = wn(vWp * ${(5 * freq).toFixed(2)}) * .6 + wn(vWp * ${(31 * freq).toFixed(2)}) * .4; diffuseColor.rgb *= ${(1 - tone / 2).toFixed(3)} + ${tone.toFixed(3)} * wA;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (wn(vWp * ${(9 * freq).toFixed(2)} + 7.) - .5) * ${gloss.toFixed(3)}, .06, 1.);`);
+  }; m.customProgramCacheKey = () => `worn${tone}${gloss}${freq}`; return m; };
   const mark = (meshes, data) => { for (const m of [].concat(meshes)) { m.userData = data; hot.push(m); } };
 
   /* ---------- surfaces ---------- */
@@ -57,7 +65,8 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
     for (let r = 0; r < rows; r++) { let x = -rnd() * 300; while (x < w) { const pw = 220 + rnd() * 260, t = 92 + rnd() * 38; g.fillStyle = `rgb(${t + 24},${t - 14},${t - 44})`; g.fillRect(x, r * rh, pw, rh); for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(30,16,8,${.05 + rnd() * .12})`; g.lineWidth = .6 + rnd() * 1.4; const yy = r * rh + rnd() * rh; g.beginPath(); g.moveTo(x, yy); g.bezierCurveTo(x + pw * .3, yy + (rnd() - .5) * 8, x + pw * .7, yy + (rnd() - .5) * 8, x + pw, yy + (rnd() - .5) * 4); g.stroke(); } g.fillStyle = 'rgba(14,8,4,.75)'; g.fillRect(x + pw - 2, r * rh, 2.5, rh); x += pw; } g.fillStyle = 'rgba(14,8,4,.8)'; g.fillRect(0, r * rh, w, 2.5); }
   });
   planks.wrapS = planks.wrapT = T.RepeatWrapping; planks.repeat.set(2.4, 2);
-  box(6.6, .2, 5.4, M('#ffffff', { map: planks, bumpMap: planks, bumpScale: .9, roughness: .52 }), 0, -.1, 0, { cast: false });
+  const floorM = new T.MeshPhysicalMaterial({ map: planks, bumpMap: planks, bumpScale: .9, roughnessMap: planks, roughness: 3.4, metalness: 0, clearcoat: .45, clearcoatRoughness: .3 });
+  box(6.6, .2, 5.4, floorM, 0, -.1, 0, { cast: false });
   box(6.6, 3.1, .2, wallM, 0, 1.45, -2.7, { cast: false }); box(6.6, 3.1, .2, wallM, 0, 1.45, 2.7, { cast: false });
   box(.2, 3.1, 5.4, wallL, -3.3, 1.45, 0, { cast: false }); box(.2, 3.1, 5.4, wallL, 3.3, 1.45, 0, { cast: false });
   box(6.8, .2, 5.6, M('#262c3f', { roughness: 1 }), 0, 3.1, 0, { cast: false });
@@ -88,7 +97,7 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   const strL = [-1.6, 1.4].map(x => { const l = new T.PointLight('#ffc98a', .8, 3.4, 2); l.position.set(x, 2.6, -2.2); scene.add(l); return l; });
 
   /* ---------- materials shared by furniture ---------- */
-  const wood = M('#8f6c4b', { roughness: .5 }), woodD = M('#5a4130', { roughness: .55 }), dark = M('#161a25', { roughness: .42 }), metal = M('#aab2c2', { roughness: .28, metalness: .85 }), white = M('#e6e1d4', { roughness: .45 }), fabric = M('#c2541a', { roughness: 1 });
+  const wood = worn(M('#8f6c4b', { roughness: .5 }), .14, .3), woodD = worn(M('#5a4130', { roughness: .55 }), .14, .3), dark = worn(M('#161a25', { roughness: .42 }), .1, .3), metal = worn(M('#aab2c2', { roughness: .28, metalness: .85 }), .04, .25), white = worn(M('#e6e1d4', { roughness: .45 }), .06, .25), fabric = worn(M('#c2541a', { roughness: 1 }), .22, 0, 9);
   const cols = ['#c2541a', '#2f6f74', '#d8b24a', '#7a4f8f', '#3f5fa8', '#b84a52', '#4f7f52', '#d9d4c6'];
 
   /* rug */
@@ -219,7 +228,7 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   const bulbC = new T.Color();
   /* dust drifting through the lamp light */
   const MOTES = REDUCED ? 0 : 150, mp = new Float32Array(MOTES * 3), mv = new Float32Array(MOTES * 3); for (let i = 0; i < MOTES; i++) { mp[i * 3] = -2.6 + rnd() * 4.6; mp[i * 3 + 1] = .3 + rnd() * 2.2; mp[i * 3 + 2] = -1.9 + rnd() * 3.6; mv[i * 3] = (rnd() - .5) * .03; mv[i * 3 + 1] = (rnd() - .3) * .02; mv[i * 3 + 2] = (rnd() - .5) * .03; }
-  const moteG = new T.BufferGeometry(); moteG.setAttribute('position', new T.BufferAttribute(mp, 3)); const moteM = new T.PointsMaterial({ map: canvasTex(32, 32, (g, w) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }), color: HDR('#ffd9a8', 1.3), size: .022, transparent: true, opacity: .55, depthWrite: false, sizeAttenuation: true }); if (MOTES) scene.add(new T.Points(moteG, moteM));
+  const moteG = new T.BufferGeometry(); moteG.setAttribute('position', new T.BufferAttribute(mp, 3)); const moteM = new T.PointsMaterial({ map: canvasTex(32, 32, (g, w) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }), color: HDR('#ffd9a8', 1.3), size: .022, transparent: true, opacity: .55, depthWrite: false, sizeAttenuation: true }); const motes = new T.Points(moteG, moteM); if (MOTES) scene.add(motes);
 
   /* ---------- poster wall ---------- */
   const SLOT = { walkple: [-.9, 1.95, 1.3, .92], bump: [.26, 1.85, .5, 1.02], daangn: [1.15, 2.22, .95, .535], happily: [1.15, 1.56, .95, .6], spotify: [2.14, 2.18, .74, .6], emberfall: [2.2, 1.62, .62, .4],
@@ -281,11 +290,11 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   }
   /* ---------- furniture: KayKit Furniture Bits (CC0). The .glb files carry no texture; one atlas is loaded here and shared. ---------- */
   const furnTex = loader.load(ASSETS + 'models/furniturebits_texture.png'); furnTex.flipY = false; furnTex.colorSpace = T.SRGBColorSpace;
-  const furnM = new T.MeshStandardMaterial({ map: furnTex, roughness: .72 }), furnCache = {}, HP = Math.PI / 2;
+  const furnM = worn(new T.MeshStandardMaterial({ map: furnTex, roughness: .7 }), .12, .3), furnCache = {}, HP = Math.PI / 2;
   /* x, y, z is where the model's own origin goes (floor centre for most, wall mount for shelves and frames); s is one scale or [x, y, z] in the model's axes */
   function furn(name, x, y, z, ry = 0, s = 1, after) {
     mgr.itemStart(name);
-    (furnCache[name] || (furnCache[name] = loadModel(name))).then(g => { const o = g.scene.clone(); o.traverse(c => { if (c.isMesh) { c.material = furnM; c.castShadow = true; c.receiveShadow = true; } }); o.position.set(x, y, z); o.rotation.y = ry; Array.isArray(s) ? o.scale.set(s[0], s[1], s[2]) : o.scale.setScalar(s); scene.add(o); after && after(o); }).catch(() => {}).then(() => mgr.itemEnd(name));
+    (furnCache[name] || (furnCache[name] = loadModel(name))).then(g => { const o = g.scene.clone(); o.traverse(c => { if (c.isMesh) { c.material = furnM; c.castShadow = true; c.receiveShadow = true; } }); o.position.set(x, y, z); o.rotation.y = ry; Array.isArray(s) ? o.scale.set(s[0], s[1], s[2]) : o.scale.setScalar(s); scene.add(o); after && after(o); touch(); }).catch(() => {}).then(() => mgr.itemEnd(name));
   }
   /* a lamp is one mesh: triangles above yMin (the shade) get the glowing material so the lamp can be switched and clicked */
   const lampTop = yMin => o => o.traverse(c => { if (!c.isMesh) return; const g = c.geometry = c.geometry.clone(), ix = g.index.array, p = g.attributes.position, lo = [], hi = []; for (let i = 0; i < ix.length; i += 3) (Math.min(p.getY(ix[i]), p.getY(ix[i + 1]), p.getY(ix[i + 2])) >= yMin ? hi : lo).push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(lo.concat(hi)); g.clearGroups(); g.addGroup(0, lo.length, 0); g.addGroup(lo.length, hi.length, 1); c.material = [furnM, shadeM]; mark(c, { kind: 'lamp', tip: '조명 켜고 끄기' }); });
@@ -315,24 +324,45 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   /* ---------- post-processing ---------- */
   const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: COARSE ? 0 : 4 });
   const composer = new EffectComposer(renderer, rt); composer.addPass(new RenderPass(scene, camera));
+  /* contact shading: surfaces darken where they meet, computed from the picture itself */
+  const AOS = renderer.getPixelRatio() > 1.25 ? .5 : 1;
+  const gtao = new GTAOPass(scene, camera, 4, 4); gtao.updateGtaoMaterial({ radius: .34, distanceExponent: 1.5, thickness: 1.3, scale: 1.2, samples: 16 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 }); gtao.blendIntensity = .9;
+  const gtaoSize = gtao.setSize.bind(gtao); gtao.setSize = (w, h) => gtaoSize(Math.max(2, Math.round(w * AOS)), Math.max(2, Math.round(h * AOS)));
+  gtao.enabled = !COARSE; composer.addPass(gtao); aoM.opacity = gtao.enabled ? .4 : 1; blobM.opacity = gtao.enabled ? .55 : 1;
+  /* lens: what is away from the focus distance goes soft, as it would through a real camera */
+  const lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tDepth: { value: gtao.normalRenderTarget.depthTexture }, near: { value: camera.near }, far: { value: camera.far }, focus: { value: 4 }, amt: { value: .5 }, px: { value: new T.Vector2() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float near; uniform float far; uniform float focus; uniform float amt; uniform vec2 px; varying vec2 vUv;\nfloat coc(vec2 uv){ float d = texture2D(tDepth, uv).x; float z = near * far / (far - d * (far - near)); return clamp(abs(1. / focus - 1. / z) * amt, 0., 1.); }\nvoid main(){ float r = coc(vUv); vec3 acc = texture2D(tDiffuse, vUv).rgb; if (r < .04) { gl_FragColor = vec4(acc, 1.); return; } float ws = 1.; for (int i = 0; i < 18; i++) { float a = float(i) * 2.39996, rad = sqrt((float(i) + .5) / 18.); vec2 uv = vUv + vec2(cos(a), sin(a)) * rad * r * px; float w = clamp(coc(uv) / (r * rad + .001), 0., 1.); acc += texture2D(tDiffuse, uv).rgb * w; ws += w; } gl_FragColor = vec4(acc / ws, 1.); }' });
+  lens.enabled = gtao.enabled && !REDUCED; composer.addPass(lens);
   const bloom = new UnrealBloomPass(new T.Vector2(4, 4), .32, .7, 1.25); composer.addPass(bloom);
   const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, time: { value: 0 }, vig: { value: .62 }, grain: { value: .035 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform sampler2D tDiffuse; uniform float time; uniform float vig; uniform float grain; varying vec2 vUv;\nfloat h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float d = length((vUv - .5) * vec2(1.05, 1.25)); c *= mix(1., smoothstep(.92, .28, d), vig); c = mix(c, c * vec3(1.06, 1.0, .93), .5); c += (h(vUv * 900. + fract(time) * 37.) - .5) * grain * (.4 + c.g); gl_FragColor = vec4(max(c, 0.), 1.); }' });
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform float time; uniform float vig; uniform float grain; varying vec2 vUv;\nfloat h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main(){ vec2 q = vUv - .5; float ca = dot(q, q) * .0045; vec3 c = vec3(texture2D(tDiffuse, vUv - q * ca).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + q * ca).b); float d = length(q * vec2(1.05, 1.25)); c *= mix(1., smoothstep(.92, .28, d), vig); c *= vec3(.97, 1.0, 1.05); c += (h(vUv * 900. + fract(time) * 37.) - .5) * grain * (.4 + c.g); gl_FragColor = vec4(max(c, 0.), 1.); }' });
   composer.addPass(grade); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08; composer.addPass(new OutputPass());
+
+  /* ---------- the room lights itself: its own surroundings become the reflection and bounce map ---------- */
+  const cubeRT = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType }), cubeCam = new T.CubeCamera(.1, 20, cubeRT), pmRoom = new T.PMREMGenerator(renderer); cubeCam.position.set(-.1, 1.35, .15);
+  const ENV = .7; let envRT = null, envDirty = true, envAt = -9, envDay = -1, envLamp = -1;
+  function bakeEnv(time) {
+    envDirty = false; envAt = time; envDay = day; envLamp = lamp;
+    const hide = [motes, gBlob, guide && guide.root].filter(o => o && o.visible), keep = scene.environmentIntensity; for (const o of hide) o.visible = false; scene.environmentIntensity = 0;
+    try { cubeCam.update(renderer, scene); const n = pmRoom.fromCubemap(cubeRT.texture); scene.environment = n.texture; if (envRT) envRT.dispose(); envRT = n; } catch (e) {}
+    for (const o of hide) o.visible = true; scene.environmentIntensity = keep;
+  }
 
   /* ---------- state that changes over time ---------- */
   let day = 0, dayT = 0, lamp = 1, lampT = 1, monAcc = 1, tvAcc = 0, tvFlip = 0, low = false;
-  const cA = new T.Color(), nightSun = new T.Color('#9db4ff'), daySun = new T.Color('#fff0d2'), nightHemi = new T.Color('#8ea2d6'), dayHemi = new T.Color('#fff4e2');
+  const cA = new T.Color(), nightSun = new T.Color('#9db4ff'), daySun = new T.Color('#fff0d2'), nightHemi = new T.Color('#8ea2d6'), dayHemi = new T.Color('#fff4e2'), nightGround = new T.Color('#1a120c'), dayGround = new T.Color('#8a7460');
+  touch = () => { envDirty = true; };
   function applyLight(time) {
     const k = day, on = lamp * (1 - k * .85), fl = REDUCED ? 0 : Math.sin(time * 1.3) * .2 + Math.sin(time * 3.7) * .12;
-    hemi.intensity = .34 + k * 1.5; hemi.color.copy(cA.copy(nightHemi).lerp(dayHemi, k)); sun.color.copy(cA.copy(nightSun).lerp(daySun, k)); sun.intensity = 34 + k * 330;
+    hemi.intensity = .14 + k * 2.3; hemi.color.copy(cA.copy(nightHemi).lerp(dayHemi, k)); hemi.groundColor.copy(cA.copy(nightGround).lerp(dayGround, k)); sun.color.copy(cA.copy(nightSun).lerp(daySun, k)); sun.intensity = 34 + k * 330;
     wash.intensity = (11 - k * 4) * (.35 + .65 * lamp); pend.intensity = 44 * on; lampL.intensity = (9 + fl) * on; sideL.intensity = 3.2 * on; shadeM.emissiveIntensity = .12 + 1.3 * on; pendM.emissiveIntensity = .05 + .65 * on; pendBulbM.color.copy(HDR('#ffd9a0', .3 + 3.7 * on));
     for (const l of strL) l.intensity = .8 * on; mailL.intensity = 2 * (1 - k * .6); monGlow.intensity = 1.3 * (1 - k * .5); tvGlow.intensity = (2.4 + (REDUCED ? 0 : Math.sin(time * 5.1) * .3 + Math.sin(time * 13) * .2)) * (1 - k * .5);
-    dayM.opacity = k; scene.environmentIntensity = .16 + k * .3; renderer.toneMappingExposure = 1.08 - k * .14; moteM.opacity = .55 - k * .25;
+    dayM.opacity = k; scene.environmentIntensity = envRT ? ENV * (1 + k * 1.4) : .16 + k * .3; renderer.toneMappingExposure = 1.08 - k * .14; moteM.opacity = .55 - k * .25;
     bulbPos.forEach((_, i) => { const tw = REDUCED ? 1 : .75 + .25 * Math.sin(time * (1.3 + (i % 5) * .37) + i * 1.9); bulbs.setColorAt(i, bulbC.copy(HDR(['#ffd9a0', '#ffb38a', '#ffe9c4'][i % 3], (.2 + 2.9 * on) * tw))); }); bulbs.instanceColor.needsUpdate = true;
   }
   function update(dt, time, hover) {
     day += (dayT - day) * Math.min(1, dt * 2.2); lamp += (lampT - lamp) * Math.min(1, dt * 6); applyLight(time);
+    if (Math.abs(day - envDay) > .02 || Math.abs(lamp - envLamp) > .02) envDirty = true; if (envDirty && time - envAt > .35) bakeEnv(time);
     for (const b of books) { const u = b.userData; u.s += ((hover === b ? 1 : 0) - u.s) * Math.min(1, dt * 12); b.position.x = u.bx + u.s * .07; }
     if (guide) { guide.update(dt, camera); gBlob.position.set(guide.x, .007, guide.z); gBlob.visible = guide.ready; }
     for (const k in posters) { const g = posters[k], u = g.userData, dT = filter && u.cat !== filter ? .05 : 1; if (Math.abs(dT - u.dim) > .002 || u.dim < 1) { u.dim += (dT - u.dim) * Math.min(1, dt * 8); if (u.mat.map) u.mat.color.setScalar(u.dim); } }
@@ -349,10 +379,13 @@ export function createRoom({ canvas, PROFILE, PROJECTS, ASSETS, FONT, REDUCED, C
   return {
     scene, camera, renderer, hot, posters, update,
     render() { composer.render(); },
-    resize(w, h) { renderer.setSize(w, h, false); composer.setSize(w, h); },
+    resize(w, h) { renderer.setSize(w, h, false); composer.setSize(w, h); lens.uniforms.px.value.set(1 / w, 1 / h).multiplyScalar(Math.max(4, h / 120)); },
+    setFocus(d) { const f = Math.max(.4, d); lens.uniforms.focus.value += (f - lens.uniforms.focus.value) * .2; lens.uniforms.amt.value = Math.min(1.25, Math.max(.3, 2.3 / f)); },
     toggleDay() { dayT = dayT ? 0 : 1; return dayT; }, toggleLamp() { lampT = lampT ? 0 : 1; return lampT; }, isDay: () => dayT === 1,
     loadProps, get guide() { return guide; }, setFilter(c) { filter = c || null; },
-    setLow() { if (low) return; low = true; renderer.setPixelRatio(1); bloom.enabled = false; renderer.shadowMap.enabled = false; pend.castShadow = false; sun.castShadow = false; const s = renderer.getSize(new T.Vector2()); composer.setPixelRatio(1); composer.setSize(s.x, s.y); },
-    dispose() { try { composer.dispose(); rt.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} }
+    /* a slow machine first gives up the two costly passes, and only then the rest */
+    stepDown() { if (gtao.enabled) { gtao.enabled = false; lens.enabled = false; aoM.opacity = 1; blobM.opacity = 1; return true; } this.setLow(); return false; },
+    setLow() { if (low) return; low = true; renderer.setPixelRatio(1); bloom.enabled = false; gtao.enabled = false; lens.enabled = false; aoM.opacity = 1; blobM.opacity = 1; renderer.shadowMap.enabled = false; pend.castShadow = false; sun.castShadow = false; const s = renderer.getSize(new T.Vector2()); composer.setPixelRatio(1); composer.setSize(s.x, s.y); },
+    dispose() { try { composer.dispose(); rt.dispose(); cubeRT.dispose(); envRT && envRT.dispose(); pmRoom.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} }
   };
 }

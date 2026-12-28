@@ -192,9 +192,9 @@ function frame(now) {
   if (!running) return; raf = requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; time += dt;
   applyCamera(dt);
-  R.update(dt, time, hover); updatePins(); updateSay(dt); R.render();
+  R.setFocus(cam.pos.distanceTo(cam.look)); R.update(dt, time, hover); updatePins(); updateSay(dt); R.render();
   /* drop to a lighter mode on machines that cannot keep up (skipped when ?q=high) */
-  if (!lockQ && time > 3) { slow = slow * .96 + dt * .04; if (slow > .045) { R.setLow(); lockQ = true; } }
+  if (!lockQ && time > 3) { slow = slow * .96 + dt * .04; if (slow > .045) { if (R.stepDown()) slow = .02; else lockQ = true; } }
 }
 
 /* ---------- pointer: drag to look, click to open ---------- */
